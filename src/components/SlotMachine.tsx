@@ -5,11 +5,12 @@ interface SlotMachineProps {
   names: string[];
   spinning: boolean;
   winner: string | null;
+  prize?: string;
 }
 
 const ITEM_HEIGHT = 72;
 
-export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
+export function SlotMachine({ names, spinning, winner, prize }: SlotMachineProps) {
   return (
     <div className="relative" style={{ perspective: 1400 }}>
       {/* Top status panel */}
