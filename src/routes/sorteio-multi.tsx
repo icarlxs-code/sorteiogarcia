@@ -17,9 +17,9 @@ export const Route = createFileRoute("/sorteio-multi")({
 
 const UNITS = ["Nova América", "Cachambi", "Itararé", "Ramos", "Vila Valqueire", "Norte Shopping"] as const;
 const PRIZES = [
-  { label: "1º Prêmio", value: "R$ 500", medal: "🥇" },
-  { label: "2º Prêmio", value: "R$ 300", medal: "🥈" },
-  { label: "3º Prêmio", value: "R$ 200", medal: "🥉" },
+  { label: "1º Prêmio", value: "R$ 1.000", medal: "🥇" },
+  { label: "2º Prêmio", value: "R$ 500", medal: "🥈" },
+  { label: "3º Prêmio", value: "R$ 500", medal: "🥉" },
 ];
 
 type Results = Record<string, { winners: string[] }>;
