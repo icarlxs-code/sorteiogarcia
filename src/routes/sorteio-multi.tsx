@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useMemo } from "react";
-import { Store, Trophy, Play, Sparkles } from "lucide-react";
+import { Trophy, Play, Sparkles } from "lucide-react";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti, fireBurst } from "@/lib/confetti";
+import badgeAsset from "@/assets/garcia-badge.png.asset.json";
 
 export const Route = createFileRoute("/sorteio-multi")({
   head: () => ({
@@ -15,7 +16,18 @@ export const Route = createFileRoute("/sorteio-multi")({
   component: SorteioMulti,
 });
 
-const UNITS = ["Nova América", "Cachambi", "Itararé", "Ramos", "Vila Valqueire", "Norte Shopping"] as const;
+const UNIT_LIST = [
+  { name: "Vila Valqueire", bg: "#F4C430", ring: "#D4A017" },
+  { name: "Itararé", bg: "#1F8A3B", ring: "#0E5A24" },
+  { name: "Ramos", bg: "#1E6BD6", ring: "#0E4AA0" },
+  { name: "Marechal", bg: "#D1D5DB", ring: "#9CA3AF" },
+  { name: "Nova América", bg: "#374151", ring: "#1F2937" },
+  { name: "NorteShopping", bg: "#F97316", ring: "#C2410C" },
+] as const;
+const UNITS = UNIT_LIST.map((u) => u.name);
+const UNIT_BY_NAME: Record<string, (typeof UNIT_LIST)[number]> = Object.fromEntries(
+  UNIT_LIST.map((u) => [u.name, u])
+) as Record<string, (typeof UNIT_LIST)[number]>;
 const PRIZES = [
   { label: "1º Prêmio", value: "R$ 1.000", medal: "🥇" },
   { label: "2º Prêmio", value: "R$ 500", medal: "🥈" },
@@ -117,8 +129,19 @@ function SorteioMulti() {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-garcia-light/30 to-garcia-dark/40 ring-1 ring-white/10">
-                  <Store className="h-5 w-5 text-primary" />
+                <div
+                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full ring-2"
+                  style={{
+                    background: UNIT_BY_NAME[u].bg,
+                    boxShadow: `0 0 0 1px rgba(255,255,255,0.15), 0 6px 18px -6px ${UNIT_BY_NAME[u].ring}`,
+                    borderColor: UNIT_BY_NAME[u].ring,
+                  }}
+                >
+                  <img
+                    src={badgeAsset.url}
+                    alt={`Logo ${u}`}
+                    className="h-10 w-10 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                  />
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Unidade</p>
