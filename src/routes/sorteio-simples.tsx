@@ -154,52 +154,13 @@ function SorteioSimples() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="glass rounded-3xl p-6"
         >
-          {/* Prize selector */}
-          <div className="mb-5">
-            <div className="mb-2 flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-primary" />
-              <h3 className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                Valor do Prêmio
-              </h3>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {PRIZE_OPTIONS.map((opt) => {
-                const active = prize === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setPrize(opt.value)}
-                    disabled={spinning}
-                    className={`relative overflow-hidden rounded-2xl px-5 py-4 text-left transition-all disabled:opacity-50 ${
-                      active
-                        ? "ring-2 ring-garcia-light glow-primary"
-                        : "ring-1 ring-white/10 hover:ring-white/25"
-                    }`}
-                    style={
-                      active
-                        ? { background: "linear-gradient(135deg, rgba(127,174,77,0.18), rgba(14,78,46,0.25))" }
-                        : { background: "rgba(255,255,255,0.03)" }
-                    }
-                  >
-                    <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-                      Prêmio
-                    </p>
-                    <p className={`mt-1 text-2xl font-bold ${active ? "text-gradient-primary" : "text-foreground/80"}`}>
-                      {opt.label}
-                    </p>
-                    {active && (
-                      <motion.span
-                        layoutId="prize-active"
-                        className="absolute inset-0 -z-10 rounded-2xl"
-                        transition={{ type: "spring", stiffness: 320, damping: 28 }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Etapa 2 label */}
+          <div className="mb-4 flex items-center gap-2">
+            <span className="text-[10px] uppercase tracking-[0.4em] text-primary">Etapa 2</span>
+            <span className="h-px flex-1 bg-white/10" />
           </div>
+
+
 
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
