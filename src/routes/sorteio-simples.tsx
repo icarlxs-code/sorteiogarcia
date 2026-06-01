@@ -223,7 +223,7 @@ function SorteioSimples() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <SlotMachine names={names} spinning={spinning} winner={winner} />
+          <SlotMachine names={names} spinning={spinning} winner={winner} prize={winner ? prizeLabel : undefined} />
         </motion.div>
       </div>
 
