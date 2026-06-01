@@ -24,7 +24,7 @@ function Index() {
       >
         <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.3em] text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          Premium Edition
+          Edição Premium
         </span>
         <h1 className="mt-6 text-balance text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
           Sorteios <span className="text-gradient-primary">cinematográficos</span>
@@ -42,14 +42,14 @@ function Index() {
             title: "Sorteio Simples",
             desc: "Uma lista de participantes. Uma máquina premium. Um vencedor.",
             Icon: Dice5,
-            tag: "Single Pool",
+            tag: "Sorteio Único",
           },
           {
             to: "/sorteio-multi",
             title: "Sorteio Multi-Unidade",
             desc: "Seis unidades, três prêmios. Animação global sincronizada.",
             Icon: Trophy,
-            tag: "Multi-Branch",
+            tag: "Multi-Unidade",
           },
         ].map((c, i) => (
           <motion.div

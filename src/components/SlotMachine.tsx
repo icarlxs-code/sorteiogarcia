@@ -5,11 +5,12 @@ interface SlotMachineProps {
   names: string[];
   spinning: boolean;
   winner: string | null;
+  prize?: string;
 }
 
 const ITEM_HEIGHT = 72;
 
-export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
+export function SlotMachine({ names, spinning, winner, prize }: SlotMachineProps) {
   return (
     <div className="relative" style={{ perspective: 1400 }}>
       {/* Top status panel */}
@@ -44,7 +45,7 @@ export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
           <div className="mb-3 flex items-center justify-between px-1">
             <SideLights spinning={spinning} />
             <span className="text-[9px] uppercase tracking-[0.5em] text-muted-foreground">
-              Lucky Reel · Premium
+              Roleta da Sorte · Premium
             </span>
             <SideLights spinning={spinning} reverse />
           </div>
@@ -103,12 +104,33 @@ export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
                   transition={{ type: "spring", stiffness: 180, damping: 18 }}
                   className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6"
                 >
-                  <span className="mb-2 text-[10px] uppercase tracking-[0.4em] text-primary">
+                  <span className="mb-1 text-[10px] uppercase tracking-[0.4em] text-primary">
                     Vencedor
                   </span>
-                  <span className="truncate text-center text-4xl font-bold text-gradient-primary md:text-5xl">
+                  <span className="truncate text-center text-3xl font-bold text-gradient-primary md:text-4xl">
                     {winner}
                   </span>
+                  {prize && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 12, scale: 0.8 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ delay: 0.35, type: "spring", stiffness: 220, damping: 18 }}
+                      className="mt-3 rounded-xl px-5 py-2"
+                      style={{
+                        background: "linear-gradient(135deg, rgba(127,174,77,0.25), rgba(14,78,46,0.45))",
+                        boxShadow: "0 0 30px rgba(127,174,77,0.6), inset 0 1px 0 rgba(255,255,255,0.25)",
+                        border: "1px solid rgba(127,174,77,0.6)",
+                      }}
+                    >
+                      <p className="text-[9px] uppercase tracking-[0.4em] text-white/80">Prêmio</p>
+                      <p
+                        className="text-2xl font-extrabold text-white md:text-3xl"
+                        style={{ textShadow: "0 0 20px rgba(127,174,77,0.9)" }}
+                      >
+                        {prize}
+                      </p>
+                    </motion.div>
+                  )}
                 </motion.div>
               ) : (
                 <Reel3D names={names} spinning={spinning} />
@@ -141,8 +163,8 @@ export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
 
           {/* Lever indicator */}
           <div className="mt-5 flex items-center justify-between text-[9px] uppercase tracking-[0.4em] text-muted-foreground">
-            <span>● Online</span>
-            <span>Random · Fair · Audited</span>
+            <span>● Conectado</span>
+            <span>Aleatório · Justo · Auditado</span>
             <span className="text-primary">● {spinning ? "Sorteando" : winner ? "Concluído" : "Pronto"}</span>
           </div>
         </div>
