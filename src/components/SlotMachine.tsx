@@ -13,7 +13,7 @@ export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
     <div className="relative">
       {/* Jackpot panel */}
       <div className="glass mb-6 rounded-2xl border border-garcia-light/30 px-6 py-4 text-center pulse-glow">
-        <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">Jackpot</p>
+        <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">Boa Sorte</p>
         <p className="mt-1 text-2xl font-semibold text-gradient-primary tracking-wide">GARCIA SORTEIO</p>
       </div>
 
