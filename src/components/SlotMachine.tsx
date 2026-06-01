@@ -44,7 +44,7 @@ export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
           <div className="mb-3 flex items-center justify-between px-1">
             <SideLights spinning={spinning} />
             <span className="text-[9px] uppercase tracking-[0.5em] text-muted-foreground">
-              Lucky Reel · Premium
+              Roleta da Sorte · Premium
             </span>
             <SideLights spinning={spinning} reverse />
           </div>
