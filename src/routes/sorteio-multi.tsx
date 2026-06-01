@@ -129,8 +129,19 @@ function SorteioMulti() {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-garcia-light/30 to-garcia-dark/40 ring-1 ring-white/10">
-                  <Store className="h-5 w-5 text-primary" />
+                <div
+                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full ring-2"
+                  style={{
+                    background: UNIT_BY_NAME[u].bg,
+                    boxShadow: `0 0 0 1px rgba(255,255,255,0.15), 0 6px 18px -6px ${UNIT_BY_NAME[u].ring}`,
+                    borderColor: UNIT_BY_NAME[u].ring,
+                  }}
+                >
+                  <img
+                    src={badgeAsset.url}
+                    alt={`Logo ${u}`}
+                    className="h-10 w-10 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                  />
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Unidade</p>
