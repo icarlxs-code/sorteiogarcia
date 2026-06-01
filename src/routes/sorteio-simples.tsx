@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useMemo } from "react";
-import { Users, Sparkles, Play, Trash2 } from "lucide-react";
+import { Users, Sparkles, Play, Trash2, Trophy } from "lucide-react";
 import { SlotMachine } from "@/components/SlotMachine";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
@@ -16,10 +16,16 @@ export const Route = createFileRoute("/sorteio-simples")({
   component: SorteioSimples,
 });
 
+const PRIZE_OPTIONS = [
+  { value: 500, label: "R$ 500" },
+  { value: 1000, label: "R$ 1.000" },
+] as const;
+
 function SorteioSimples() {
   const [raw, setRaw] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
+  const [prize, setPrize] = useState<number>(500);
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
@@ -30,7 +36,7 @@ function SorteioSimples() {
     if (names.length === 0 || spinning) return;
     setWinner(null);
     setSpinning(true);
-    const duration = 3500 + Math.random() * 1000;
+    const duration = 3800 + Math.random() * 1200;
     setTimeout(() => {
       const w = names[Math.floor(Math.random() * names.length)];
       setSpinning(false);
@@ -38,6 +44,11 @@ function SorteioSimples() {
       fireConfetti();
     }, duration);
   };
+
+  const prizeLabel = useMemo(
+    () => PRIZE_OPTIONS.find((p) => p.value === prize)?.label ?? "",
+    [prize]
+  );
 
   return (
     <section className="mx-auto max-w-7xl px-6 pb-24 pt-10">
@@ -56,13 +67,60 @@ function SorteioSimples() {
       </motion.div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
-        {/* Participants */}
+        {/* Participants + prize selector */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
           className="glass rounded-3xl p-6"
         >
+          {/* Prize selector */}
+          <div className="mb-5">
+            <div className="mb-2 flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-primary" />
+              <h3 className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+                Valor do Prêmio
+              </h3>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {PRIZE_OPTIONS.map((opt) => {
+                const active = prize === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setPrize(opt.value)}
+                    disabled={spinning}
+                    className={`relative overflow-hidden rounded-2xl px-5 py-4 text-left transition-all disabled:opacity-50 ${
+                      active
+                        ? "ring-2 ring-garcia-light glow-primary"
+                        : "ring-1 ring-white/10 hover:ring-white/25"
+                    }`}
+                    style={
+                      active
+                        ? { background: "linear-gradient(135deg, rgba(127,174,77,0.18), rgba(14,78,46,0.25))" }
+                        : { background: "rgba(255,255,255,0.03)" }
+                    }
+                  >
+                    <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+                      Prêmio
+                    </p>
+                    <p className={`mt-1 text-2xl font-bold ${active ? "text-gradient-primary" : "text-foreground/80"}`}>
+                      {opt.label}
+                    </p>
+                    {active && (
+                      <motion.span
+                        layoutId="prize-active"
+                        className="absolute inset-0 -z-10 rounded-2xl"
+                        transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
@@ -76,7 +134,7 @@ function SorteioSimples() {
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
             placeholder={"Digite um nome por linha\nEx:\nMaria Silva\nJoão Souza\n..."}
-            className="h-80 w-full resize-none rounded-2xl bg-black/40 p-4 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none ring-1 ring-inset ring-white/10 transition-all focus:ring-garcia-light/50"
+            className="h-64 w-full resize-none rounded-2xl bg-black/40 p-4 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none ring-1 ring-inset ring-white/10 transition-all focus:ring-garcia-light/50"
           />
           <div className="mt-4 flex gap-3">
             <button
@@ -91,7 +149,7 @@ function SorteioSimples() {
               className="ml-auto inline-flex items-center gap-2 rounded-xl gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-garcia-dark/40 transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
-              {spinning ? "Sorteando..." : "Iniciar Sorteio"}
+              {spinning ? "Sorteando..." : `Sortear ${prizeLabel}`}
             </button>
           </div>
 
@@ -133,6 +191,7 @@ function SorteioSimples() {
         onClose={() => setWinner(null)}
         onAgain={() => { setWinner(null); draw(); }}
         label="Vencedor"
+        prize={prizeLabel}
       />
     </section>
   );

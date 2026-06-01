@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
 
 interface SlotMachineProps {
   names: string[];
@@ -6,92 +7,238 @@ interface SlotMachineProps {
   winner: string | null;
 }
 
-export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
-  const display = names.length > 0 ? names : ["Aguardando..."];
+const ITEM_HEIGHT = 72;
 
+export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
   return (
-    <div className="relative">
-      {/* Jackpot panel */}
+    <div className="relative" style={{ perspective: 1400 }}>
+      {/* Top status panel */}
       <div className="glass mb-6 rounded-2xl border border-garcia-light/30 px-6 py-4 text-center pulse-glow">
         <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">Boa Sorte</p>
         <p className="mt-1 text-2xl font-semibold text-gradient-primary tracking-wide">GARCIA SORTEIO</p>
       </div>
 
-      {/* Machine body */}
-      <div
-        className="relative overflow-hidden rounded-3xl p-1"
-        style={{ background: "linear-gradient(135deg, #7FAE4D, #0E4E2E, #7FAE4D)" }}
+      {/* Outer chassis — metallic green */}
+      <motion.div
+        animate={spinning ? { x: [0, -1.5, 1.5, -1, 1, 0], y: [0, 1, -1, 0] } : { x: 0, y: 0 }}
+        transition={{ duration: 0.15, repeat: spinning ? Infinity : 0 }}
+        className="relative overflow-hidden rounded-[28px] p-[3px]"
+        style={{
+          background:
+            "conic-gradient(from 140deg at 50% 50%, #7FAE4D, #0E4E2E, #7FAE4D, #0E4E2E, #7FAE4D)",
+          boxShadow:
+            "0 30px 80px -20px rgba(14,78,46,0.6), 0 0 60px rgba(127,174,77,0.25), inset 0 1px 0 rgba(255,255,255,0.2)",
+        }}
       >
-        <div className="rounded-[22px] bg-black p-6">
-          {/* Reel window */}
-          <div className="relative h-56 overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-950 via-zinc-900 to-zinc-950 ring-1 ring-inset ring-white/10">
-            {/* Top & bottom shading */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-black to-transparent" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-black to-transparent" />
-            {/* Center line */}
-            <div className="pointer-events-none absolute inset-x-4 top-1/2 z-20 h-px -translate-y-1/2 bg-garcia-light/60 shadow-[0_0_20px_rgba(127,174,77,0.8)]" />
+        {/* Inner bezel */}
+        <div
+          className="rounded-[26px] p-5"
+          style={{
+            background:
+              "linear-gradient(180deg, #050505 0%, #0a0a0a 50%, #050505 100%)",
+            boxShadow:
+              "inset 0 2px 8px rgba(0,0,0,0.9), inset 0 -2px 8px rgba(127,174,77,0.08)",
+          }}
+        >
+          {/* Side lights */}
+          <div className="mb-3 flex items-center justify-between px-1">
+            <SideLights spinning={spinning} />
+            <span className="text-[9px] uppercase tracking-[0.5em] text-muted-foreground">
+              Lucky Reel · Premium
+            </span>
+            <SideLights spinning={spinning} reverse />
+          </div>
 
-            <AnimatePresence mode="popLayout">
+          {/* 3D Reel window */}
+          <div
+            className="relative h-[300px] overflow-hidden rounded-2xl"
+            style={{
+              background:
+                "linear-gradient(180deg, #000 0%, #0d1a0d 50%, #000 100%)",
+              boxShadow:
+                "inset 0 0 60px rgba(0,0,0,0.95), inset 0 0 20px rgba(127,174,77,0.15)",
+              transformStyle: "preserve-3d",
+            }}
+          >
+            {/* Curved glass reflection */}
+            <div
+              className="pointer-events-none absolute inset-0 z-30"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 25%, rgba(255,255,255,0) 75%, rgba(255,255,255,0.04) 100%)",
+              }}
+            />
+
+            {/* Top/bottom fade for 3D depth */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-24 bg-gradient-to-b from-black via-black/80 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-black via-black/80 to-transparent" />
+
+            {/* Winner highlight band */}
+            <div
+              className="pointer-events-none absolute inset-x-3 top-1/2 z-20 h-[72px] -translate-y-1/2 rounded-xl"
+              style={{
+                border: "1px solid rgba(127,174,77,0.7)",
+                boxShadow:
+                  "0 0 20px rgba(127,174,77,0.6), inset 0 0 20px rgba(127,174,77,0.15)",
+                background:
+                  "linear-gradient(180deg, rgba(127,174,77,0.05), rgba(127,174,77,0.12), rgba(127,174,77,0.05))",
+              }}
+            />
+
+            {/* Pointer arrows */}
+            <div className="pointer-events-none absolute left-1 top-1/2 z-30 -translate-y-1/2">
+              <div className="h-0 w-0 border-y-[8px] border-l-[10px] border-y-transparent border-l-garcia-light drop-shadow-[0_0_6px_rgba(127,174,77,0.9)]" />
+            </div>
+            <div className="pointer-events-none absolute right-1 top-1/2 z-30 -translate-y-1/2">
+              <div className="h-0 w-0 border-y-[8px] border-r-[10px] border-y-transparent border-r-garcia-light drop-shadow-[0_0_6px_rgba(127,174,77,0.9)]" />
+            </div>
+
+            <AnimatePresence mode="wait">
               {winner ? (
                 <motion.div
                   key="winner"
-                  initial={{ scale: 0.6, opacity: 0, filter: "blur(20px)" }}
-                  animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
-                  exit={{ opacity: 0 }}
-                  className="absolute inset-0 flex items-center justify-center px-4"
+                  initial={{ scale: 0.6, opacity: 0, rotateX: -90, filter: "blur(20px)" }}
+                  animate={{ scale: 1, opacity: 1, rotateX: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, rotateX: 90 }}
+                  transition={{ type: "spring", stiffness: 180, damping: 18 }}
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6"
                 >
+                  <span className="mb-2 text-[10px] uppercase tracking-[0.4em] text-primary">
+                    Vencedor
+                  </span>
                   <span className="truncate text-center text-4xl font-bold text-gradient-primary md:text-5xl">
                     {winner}
                   </span>
                 </motion.div>
-              ) : spinning ? (
-                <Reel names={display} />
               ) : (
-                <motion.div
-                  key="idle"
-                  className="absolute inset-0 flex items-center justify-center"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <span className="text-2xl text-muted-foreground">{display[0]}</span>
-                </motion.div>
+                <Reel3D names={names} spinning={spinning} />
               )}
             </AnimatePresence>
           </div>
 
-          {/* LEDs */}
-          <div className="mt-4 flex justify-between px-2">
-            {Array.from({ length: 9 }).map((_, i) => (
+          {/* Base LED strip */}
+          <div className="mt-5 flex justify-between px-1">
+            {Array.from({ length: 13 }).map((_, i) => (
               <motion.span
                 key={i}
-                animate={{ opacity: spinning ? [0.3, 1, 0.3] : 0.5 }}
-                transition={{ duration: 0.5, repeat: spinning ? Infinity : 0, delay: i * 0.05 }}
-                className="h-2 w-2 rounded-full bg-garcia-light shadow-[0_0_10px_rgba(127,174,77,0.9)]"
+                animate={{
+                  opacity: spinning ? [0.25, 1, 0.25] : winner ? 1 : 0.4,
+                  scale: spinning ? [1, 1.3, 1] : 1,
+                }}
+                transition={{
+                  duration: 0.6,
+                  repeat: spinning ? Infinity : 0,
+                  delay: i * 0.04,
+                }}
+                className="h-2.5 w-2.5 rounded-full"
+                style={{
+                  background: "radial-gradient(circle, #7FAE4D 0%, #0E4E2E 80%)",
+                  boxShadow: "0 0 12px rgba(127,174,77,0.9), inset 0 1px 0 rgba(255,255,255,0.4)",
+                }}
               />
             ))}
           </div>
+
+          {/* Lever indicator */}
+          <div className="mt-5 flex items-center justify-between text-[9px] uppercase tracking-[0.4em] text-muted-foreground">
+            <span>● Online</span>
+            <span>Random · Fair · Audited</span>
+            <span className="text-primary">● {spinning ? "Sorteando" : winner ? "Concluído" : "Pronto"}</span>
+          </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
 
-function Reel({ names }: { names: string[] }) {
-  // Cycle quickly through names
-  const pool = names.length < 8 ? Array(8).fill(0).flatMap(() => names) : names;
+function SideLights({ spinning, reverse }: { spinning: boolean; reverse?: boolean }) {
   return (
-    <motion.div
-      key="spinning"
-      className="absolute inset-0 flex flex-col items-center justify-start"
-      initial={{ y: 0 }}
-      animate={{ y: -56 * pool.length }}
-      transition={{ duration: 0.4 * pool.length / 8, repeat: Infinity, ease: "linear" }}
-    >
-      {pool.concat(pool).map((n, i) => (
-        <div key={i} className="flex h-14 w-full items-center justify-center px-4">
-          <span className="truncate text-2xl font-semibold text-white/80 blur-[1.5px]">{n}</span>
-        </div>
+    <div className="flex gap-1.5">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          animate={{ opacity: spinning ? [0.3, 1, 0.3] : 0.5 }}
+          transition={{
+            duration: 0.4,
+            repeat: spinning ? Infinity : 0,
+            delay: (reverse ? 2 - i : i) * 0.1,
+          }}
+          className="h-1.5 w-1.5 rounded-full bg-garcia-light shadow-[0_0_8px_rgba(127,174,77,0.9)]"
+        />
       ))}
-    </motion.div>
+    </div>
+  );
+}
+
+function Reel3D({ names, spinning }: { names: string[]; spinning: boolean }) {
+  const [tick, setTick] = useState(0);
+  const pool = names.length > 0 ? names : ["Aguardando participantes"];
+
+  // Cycle while spinning to give 3D rolling feel
+  useEffect(() => {
+    if (!spinning) return;
+    let speed = 60;
+    let raf: number;
+    let last = performance.now();
+    const loop = (t: number) => {
+      if (t - last >= speed) {
+        setTick((x) => x + 1);
+        last = t;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [spinning]);
+
+  // 7 visible slots around the centered one
+  const visible = 7;
+  const half = Math.floor(visible / 2);
+  const items = Array.from({ length: visible }, (_, i) => {
+    const idx = (tick + i - half + pool.length * 1000) % pool.length;
+    return pool[idx];
+  });
+
+  return (
+    <div
+      className="absolute inset-0 flex flex-col items-center justify-center"
+      style={{ transformStyle: "preserve-3d" }}
+    >
+      {items.map((name, i) => {
+        const offset = i - half;
+        const rotateX = offset * 22;
+        const translateZ = -Math.abs(offset) * 18;
+        const opacity = 1 - Math.abs(offset) * 0.22;
+        const blur = Math.abs(offset) * (spinning ? 1.8 : 0.6);
+        const scale = 1 - Math.abs(offset) * 0.06;
+        const isCenter = offset === 0;
+        return (
+          <div
+            key={i}
+            className="absolute flex w-full items-center justify-center px-6"
+            style={{
+              height: ITEM_HEIGHT,
+              transform: `translateY(${offset * ITEM_HEIGHT * 0.78}px) translateZ(${translateZ}px) rotateX(${rotateX}deg) scale(${scale})`,
+              opacity,
+              filter: `blur(${blur}px)`,
+              transformStyle: "preserve-3d",
+            }}
+          >
+            <span
+              className={`truncate text-3xl font-semibold tracking-tight ${
+                isCenter ? "text-gradient-primary" : "text-white/70"
+              }`}
+              style={
+                isCenter
+                  ? { textShadow: "0 0 20px rgba(127,174,77,0.6)" }
+                  : undefined
+              }
+            >
+              {name}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
