@@ -9,8 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SorteioSimplesRouteImport } from './routes/sorteio-simples'
+import { Route as SorteioMultiRouteImport } from './routes/sorteio-multi'
 import { Route as IndexRouteImport } from './routes/index'
 
+const SorteioSimplesRoute = SorteioSimplesRouteImport.update({
+  id: '/sorteio-simples',
+  path: '/sorteio-simples',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SorteioMultiRoute = SorteioMultiRouteImport.update({
+  id: '/sorteio-multi',
+  path: '/sorteio-multi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -19,28 +31,50 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/sorteio-multi': typeof SorteioMultiRoute
+  '/sorteio-simples': typeof SorteioSimplesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/sorteio-multi': typeof SorteioMultiRoute
+  '/sorteio-simples': typeof SorteioSimplesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/sorteio-multi': typeof SorteioMultiRoute
+  '/sorteio-simples': typeof SorteioSimplesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/sorteio-multi' | '/sorteio-simples'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/sorteio-multi' | '/sorteio-simples'
+  id: '__root__' | '/' | '/sorteio-multi' | '/sorteio-simples'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SorteioMultiRoute: typeof SorteioMultiRoute
+  SorteioSimplesRoute: typeof SorteioSimplesRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sorteio-simples': {
+      id: '/sorteio-simples'
+      path: '/sorteio-simples'
+      fullPath: '/sorteio-simples'
+      preLoaderRoute: typeof SorteioSimplesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sorteio-multi': {
+      id: '/sorteio-multi'
+      path: '/sorteio-multi'
+      fullPath: '/sorteio-multi'
+      preLoaderRoute: typeof SorteioMultiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -53,7 +87,19 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SorteioMultiRoute: SorteioMultiRoute,
+  SorteioSimplesRoute: SorteioSimplesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

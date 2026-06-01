@@ -1,0 +1,196 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useMemo } from "react";
+import { Store, Trophy, Play, Sparkles } from "lucide-react";
+import { WinnerModal } from "@/components/WinnerModal";
+import { fireConfetti, fireBurst } from "@/lib/confetti";
+
+export const Route = createFileRoute("/sorteio-multi")({
+  head: () => ({
+    meta: [
+      { title: "Sorteio Multi-Unidade — Garcia Hortifruti" },
+      { name: "description", content: "Sorteio simultâneo entre seis unidades Garcia." },
+    ],
+  }),
+  component: SorteioMulti,
+});
+
+const UNITS = ["Nova América", "Cachambi", "Itararé", "Ramos", "Vila Valqueire", "Norte Shopping"] as const;
+const PRIZES = [
+  { label: "1º Prêmio", value: "R$ 500", medal: "🥇" },
+  { label: "2º Prêmio", value: "R$ 300", medal: "🥈" },
+  { label: "3º Prêmio", value: "R$ 200", medal: "🥉" },
+];
+
+type Results = Record<string, { winners: string[] }>;
+
+function SorteioMulti() {
+  const [participants, setParticipants] = useState<Record<string, string>>(
+    Object.fromEntries(UNITS.map((u) => [u, ""]))
+  );
+  const [spinning, setSpinning] = useState(false);
+  const [results, setResults] = useState<Results>({});
+  const [activeUnit, setActiveUnit] = useState<string | null>(null);
+
+  const counts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const u of UNITS) {
+      out[u] = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
+    }
+    return out;
+  }, [participants]);
+
+  const canDraw = UNITS.every((u) => counts[u] >= 1);
+
+  const drawAll = async () => {
+    if (!canDraw || spinning) return;
+    setResults({});
+    setActiveUnit(null);
+    setSpinning(true);
+
+    // Simultaneous "spin" feeling, then reveal sequentially
+    await new Promise((r) => setTimeout(r, 2200));
+
+    const newResults: Results = {};
+    for (const u of UNITS) {
+      const pool = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const winners: string[] = [];
+      const available = [...pool];
+      for (let i = 0; i < Math.min(3, available.length); i++) {
+        const idx = Math.floor(Math.random() * available.length);
+        winners.push(available.splice(idx, 1)[0]);
+      }
+      newResults[u] = { winners };
+    }
+
+    // Reveal sequentially
+    for (const u of UNITS) {
+      setResults((r) => ({ ...r, [u]: newResults[u] }));
+      fireBurst(0.5, 0.5);
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    setSpinning(false);
+    fireConfetti();
+  };
+
+  const openUnitDetail = (u: string) => setActiveUnit(u);
+
+  return (
+    <section className="mx-auto max-w-7xl px-6 pb-24 pt-10">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mb-8 flex flex-wrap items-end justify-between gap-6"
+      >
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.3em] text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> Multi-Unidade
+          </span>
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+            Seis unidades. Três <span className="text-gradient-primary">prêmios cada</span>.
+          </h1>
+        </div>
+        <button
+          onClick={drawAll}
+          disabled={!canDraw || spinning}
+          className="group relative inline-flex items-center gap-3 overflow-hidden rounded-2xl gradient-primary px-8 py-4 text-base font-semibold text-primary-foreground shadow-2xl shadow-garcia-dark/40 transition-all hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <span className="absolute inset-0 -z-10 pulse-glow rounded-2xl" />
+          <Play className="h-5 w-5 fill-current" />
+          {spinning ? "Sorteando..." : "Realizar Sorteio Global"}
+        </button>
+      </motion.div>
+
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {UNITS.map((u, i) => (
+          <motion.div
+            key={u}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{
+              opacity: 1, y: 0,
+              boxShadow: spinning
+                ? ["0 0 0px rgba(127,174,77,0)", "0 0 50px rgba(127,174,77,0.55)", "0 0 0px rgba(127,174,77,0)"]
+                : undefined,
+            }}
+            transition={{ delay: 0.05 * i, duration: 0.5, boxShadow: { duration: 1.2, repeat: spinning ? Infinity : 0 } }}
+            className="glass relative overflow-hidden rounded-3xl p-6"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-garcia-light/30 to-garcia-dark/40 ring-1 ring-white/10">
+                  <Store className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Unidade</p>
+                  <h3 className="text-base font-semibold">{u}</h3>
+                </div>
+              </div>
+              <span className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
+                {counts[u]}
+              </span>
+            </div>
+
+            <textarea
+              value={participants[u]}
+              onChange={(e) => setParticipants((p) => ({ ...p, [u]: e.target.value }))}
+              placeholder="Um nome por linha"
+              className="mt-4 h-28 w-full resize-none rounded-xl bg-black/40 p-3 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none ring-1 ring-inset ring-white/10 transition-all focus:ring-garcia-light/50"
+            />
+
+            <AnimatePresence>
+              {results[u] && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-4 space-y-1.5"
+                >
+                  {results[u].winners.map((w, idx) => (
+                    <motion.button
+                      key={idx}
+                      onClick={() => openUnitDetail(u)}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: idx * 0.15 }}
+                      className="flex w-full items-center gap-2 rounded-lg bg-white/5 px-3 py-1.5 text-left text-xs ring-1 ring-white/10 hover:bg-white/10"
+                    >
+                      <span>{PRIZES[idx].medal}</span>
+                      <span className="truncate font-medium">{w}</span>
+                      <span className="ml-auto text-[10px] text-muted-foreground">{PRIZES[idx].value}</span>
+                    </motion.button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Detailed winner modal — shows first prize */}
+      <WinnerModal
+        winner={activeUnit ? results[activeUnit]?.winners[0] ?? null : null}
+        onClose={() => setActiveUnit(null)}
+        onAgain={() => { setActiveUnit(null); drawAll(); }}
+        label={activeUnit ? `${activeUnit} · 1º Prêmio` : "Vencedor"}
+        prize={PRIZES[0].value}
+      />
+
+      {!canDraw && (
+        <p className="mt-8 text-center text-xs text-muted-foreground">
+          Adicione ao menos 1 participante em cada unidade para habilitar o sorteio.
+        </p>
+      )}
+
+      <div className="mt-10 grid grid-cols-3 gap-3 md:gap-6">
+        {PRIZES.map((p) => (
+          <div key={p.label} className="glass flex items-center gap-3 rounded-2xl p-4 md:p-5">
+            <Trophy className="h-6 w-6 text-primary" />
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">{p.label}</p>
+              <p className="text-lg font-semibold text-gradient-primary">{p.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
