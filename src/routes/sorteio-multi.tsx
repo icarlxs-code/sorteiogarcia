@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useMemo } from "react";
-import { Store, Trophy, Play, Sparkles } from "lucide-react";
+import { Trophy, Play, Sparkles } from "lucide-react";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti, fireBurst } from "@/lib/confetti";
+import badgeAsset from "@/assets/garcia-badge.png.asset.json";
 
 export const Route = createFileRoute("/sorteio-multi")({
   head: () => ({
@@ -15,7 +16,18 @@ export const Route = createFileRoute("/sorteio-multi")({
   component: SorteioMulti,
 });
 
-const UNITS = ["Nova América", "Cachambi", "Itararé", "Ramos", "Vila Valqueire", "Norte Shopping"] as const;
+const UNIT_LIST = [
+  { name: "Vila Valqueire", bg: "#F4C430", ring: "#D4A017" },
+  { name: "Itararé", bg: "#1F8A3B", ring: "#0E5A24" },
+  { name: "Ramos", bg: "#1E6BD6", ring: "#0E4AA0" },
+  { name: "Marechal", bg: "#D1D5DB", ring: "#9CA3AF" },
+  { name: "Nova América", bg: "#374151", ring: "#1F2937" },
+  { name: "NorteShopping", bg: "#F97316", ring: "#C2410C" },
+] as const;
+const UNITS = UNIT_LIST.map((u) => u.name);
+const UNIT_BY_NAME: Record<string, (typeof UNIT_LIST)[number]> = Object.fromEntries(
+  UNIT_LIST.map((u) => [u.name, u])
+) as Record<string, (typeof UNIT_LIST)[number]>;
 const PRIZES = [
   { label: "1º Prêmio", value: "R$ 1.000", medal: "🥇" },
   { label: "2º Prêmio", value: "R$ 500", medal: "🥈" },
