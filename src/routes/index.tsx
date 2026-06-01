@@ -42,14 +42,14 @@ function Index() {
             title: "Sorteio Simples",
             desc: "Uma lista de participantes. Uma máquina premium. Um vencedor.",
             Icon: Dice5,
-            tag: "Single Pool",
+            tag: "Sorteio Único",
           },
           {
             to: "/sorteio-multi",
             title: "Sorteio Multi-Unidade",
             desc: "Seis unidades, três prêmios. Animação global sincronizada.",
             Icon: Trophy,
-            tag: "Multi-Branch",
+            tag: "Multi-Unidade",
           },
         ].map((c, i) => (
           <motion.div
