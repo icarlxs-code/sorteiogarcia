@@ -50,7 +50,7 @@ export function SplashScreen() {
             className="mt-12 flex flex-col items-center gap-4"
           >
             <p className="text-xs uppercase tracking-[0.4em] text-muted-foreground">
-              Premium Raffle Platform
+              Plataforma Premium de Sorteios
             </p>
             <div className="h-[2px] w-64 overflow-hidden rounded-full bg-white/10">
               <motion.div
