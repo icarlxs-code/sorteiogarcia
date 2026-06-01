@@ -141,8 +141,8 @@ export function SlotMachine({ names, spinning, winner }: SlotMachineProps) {
 
           {/* Lever indicator */}
           <div className="mt-5 flex items-center justify-between text-[9px] uppercase tracking-[0.4em] text-muted-foreground">
-            <span>● Online</span>
-            <span>Random · Fair · Audited</span>
+            <span>● Conectado</span>
+            <span>Aleatório · Justo · Auditado</span>
             <span className="text-primary">● {spinning ? "Sorteando" : winner ? "Concluído" : "Pronto"}</span>
           </div>
         </div>
