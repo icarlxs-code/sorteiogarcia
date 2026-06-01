@@ -56,7 +56,7 @@ function SorteioSimples() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="mb-10"
+        className="mb-8"
       >
         <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.3em] text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" /> Sorteio Simples
@@ -64,6 +64,86 @@ function SorteioSimples() {
         <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
           Uma lista. Um <span className="text-gradient-primary">vencedor</span>.
         </h1>
+      </motion.div>
+
+      {/* PROMINENT prize selector — full width, impossible to miss */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.05 }}
+        className="glass mb-8 rounded-3xl p-6 md:p-8 glow-primary"
+        style={{
+          background:
+            "linear-gradient(135deg, rgba(127,174,77,0.08), rgba(14,78,46,0.12))",
+        }}
+      >
+        <div className="mb-5 flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-garcia-light/30 to-garcia-dark/40 ring-1 ring-garcia-light/40">
+              <Trophy className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.4em] text-primary">
+                Etapa 1 — Obrigatório
+              </p>
+              <h2 className="text-xl font-semibold md:text-2xl">
+                Escolha o valor do prêmio
+              </h2>
+            </div>
+          </div>
+          <span className="rounded-full bg-black/30 px-3 py-1 text-[11px] uppercase tracking-[0.3em] text-muted-foreground ring-1 ring-white/10">
+            Selecionado: <span className="text-gradient-primary font-semibold">{prizeLabel}</span>
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {PRIZE_OPTIONS.map((opt) => {
+            const active = prize === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setPrize(opt.value)}
+                disabled={spinning}
+                className={`group relative overflow-hidden rounded-2xl px-6 py-6 text-left transition-all disabled:opacity-50 ${
+                  active
+                    ? "ring-2 ring-garcia-light glow-primary scale-[1.01]"
+                    : "ring-1 ring-white/10 hover:ring-garcia-light/50 hover:scale-[1.005]"
+                }`}
+                style={
+                  active
+                    ? {
+                        background:
+                          "linear-gradient(135deg, rgba(127,174,77,0.28), rgba(14,78,46,0.45))",
+                      }
+                    : { background: "rgba(255,255,255,0.03)" }
+                }
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+                    Prêmio
+                  </p>
+                  {active && (
+                    <span className="rounded-full bg-garcia-light/20 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.2em] text-primary ring-1 ring-garcia-light/50">
+                      ✓ Ativo
+                    </span>
+                  )}
+                </div>
+                <p
+                  className={`mt-2 text-4xl font-extrabold md:text-5xl ${
+                    active ? "text-gradient-primary" : "text-foreground/85"
+                  }`}
+                  style={
+                    active
+                      ? { textShadow: "0 0 24px rgba(127,174,77,0.5)" }
+                      : undefined
+                  }
+                >
+                  {opt.label}
+                </p>
+              </button>
+            );
+          })}
+        </div>
       </motion.div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
