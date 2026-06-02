@@ -5,6 +5,7 @@ import { Users, Sparkles, Play, Trash2, Trophy } from "lucide-react";
 import { SlotMachine } from "@/components/SlotMachine";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
+import { addHistory } from "@/lib/history";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
@@ -233,6 +234,7 @@ function SorteioSimples() {
             onRevealed={(w) => {
               setModalWinner(w);
               fireConfetti();
+              addHistory({ winner: w, prize: prizeLabel, type: "simples" });
             }}
           />
         </motion.div>
