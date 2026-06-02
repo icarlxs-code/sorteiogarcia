@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SorteioSimplesRouteImport } from './routes/sorteio-simples'
 import { Route as SorteioMultiRouteImport } from './routes/sorteio-multi'
+import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as IndexRouteImport } from './routes/index'
 
 const SorteioSimplesRoute = SorteioSimplesRouteImport.update({
@@ -23,6 +24,11 @@ const SorteioMultiRoute = SorteioMultiRouteImport.update({
   path: '/sorteio-multi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HistoricoRoute = HistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -31,30 +37,34 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/historico': typeof HistoricoRoute
   '/sorteio-multi': typeof SorteioMultiRoute
   '/sorteio-simples': typeof SorteioSimplesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/historico': typeof HistoricoRoute
   '/sorteio-multi': typeof SorteioMultiRoute
   '/sorteio-simples': typeof SorteioSimplesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/historico': typeof HistoricoRoute
   '/sorteio-multi': typeof SorteioMultiRoute
   '/sorteio-simples': typeof SorteioSimplesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sorteio-multi' | '/sorteio-simples'
+  fullPaths: '/' | '/historico' | '/sorteio-multi' | '/sorteio-simples'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sorteio-multi' | '/sorteio-simples'
-  id: '__root__' | '/' | '/sorteio-multi' | '/sorteio-simples'
+  to: '/' | '/historico' | '/sorteio-multi' | '/sorteio-simples'
+  id: '__root__' | '/' | '/historico' | '/sorteio-multi' | '/sorteio-simples'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HistoricoRoute: typeof HistoricoRoute
   SorteioMultiRoute: typeof SorteioMultiRoute
   SorteioSimplesRoute: typeof SorteioSimplesRoute
 }
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SorteioMultiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/historico': {
+      id: '/historico'
+      path: '/historico'
+      fullPath: '/historico'
+      preLoaderRoute: typeof HistoricoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HistoricoRoute: HistoricoRoute,
   SorteioMultiRoute: SorteioMultiRoute,
   SorteioSimplesRoute: SorteioSimplesRoute,
 }

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { Trophy, Play, Sparkles } from "lucide-react";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti, fireBurst } from "@/lib/confetti";
+import { addHistory } from "@/lib/history";
 import badgeAsset from "@/assets/garcia-badge.png.asset.json";
 
 export const Route = createFileRoute("/sorteio-multi")({
@@ -78,6 +79,9 @@ function SorteioMulti() {
     // Reveal sequentially
     for (const u of UNITS) {
       setResults((r) => ({ ...r, [u]: newResults[u] }));
+      newResults[u].winners.forEach((w, idx) => {
+        addHistory({ winner: w, prize: PRIZES[idx].value, type: "multi", unit: u });
+      });
       fireBurst(0.5, 0.5);
       await new Promise((r) => setTimeout(r, 450));
     }
