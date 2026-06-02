@@ -25,6 +25,7 @@ function SorteioSimples() {
   const [raw, setRaw] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
+  const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
 
   const names = useMemo(
@@ -35,15 +36,16 @@ function SorteioSimples() {
   const draw = () => {
     if (names.length === 0 || spinning) return;
     setWinner(null);
+    setModalWinner(null);
     setSpinning(true);
     const duration = 3800 + Math.random() * 1200;
     setTimeout(() => {
       const w = names[Math.floor(Math.random() * names.length)];
       setSpinning(false);
       setWinner(w);
-      fireConfetti();
     }, duration);
   };
+
 
   const prizeLabel = useMemo(
     () => PRIZE_OPTIONS.find((p) => p.value === prize)?.label ?? "",
@@ -223,17 +225,27 @@ function SorteioSimples() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <SlotMachine names={names} spinning={spinning} winner={winner} prize={winner ? prizeLabel : undefined} />
+          <SlotMachine
+            names={names}
+            spinning={spinning}
+            winner={winner}
+            prize={winner ? prizeLabel : undefined}
+            onRevealed={(w) => {
+              setModalWinner(w);
+              fireConfetti();
+            }}
+          />
         </motion.div>
       </div>
 
       <WinnerModal
-        winner={winner}
-        onClose={() => setWinner(null)}
-        onAgain={() => { setWinner(null); draw(); }}
+        winner={modalWinner}
+        onClose={() => { setModalWinner(null); setWinner(null); }}
+        onAgain={() => { setModalWinner(null); setWinner(null); draw(); }}
         label="Vencedor"
         prize={prizeLabel}
       />
+
     </section>
   );
 }
