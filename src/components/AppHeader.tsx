@@ -24,6 +24,7 @@ export function AppHeader() {
             { to: "/", label: "Início" },
             { to: "/sorteio-simples", label: "Sorteio Simples" },
             { to: "/sorteio-multi", label: "Multi-Unidade" },
+            { to: "/historico", label: "Histórico" },
           ].map((l) => {
             const active = pathname === l.to;
             return (
