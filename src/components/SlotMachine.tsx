@@ -123,7 +123,7 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
             </div>
 
             <AnimatePresence mode="wait">
-              {winner ? (
+              {winner && revealed ? (
                 <motion.div
                   key="winner"
                   initial={{ scale: 0.6, opacity: 0, rotateX: -90, filter: "blur(20px)" }}
@@ -161,9 +161,10 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
                   )}
                 </motion.div>
               ) : (
-                <Reel3D names={names} spinning={spinning} />
+                <Reel3D names={names} spinning={spinning} landingTo={!spinning && winner ? winner : null} />
               )}
             </AnimatePresence>
+
           </div>
 
           {/* Base LED strip */}
