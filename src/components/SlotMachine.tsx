@@ -7,9 +7,12 @@ interface SlotMachineProps {
   spinning: boolean;
   winner: string | null;
   prize?: string;
+  onRevealed?: (winner: string) => void;
 }
 
 const ITEM_HEIGHT = 72;
+const LANDING_MS = 1400;
+
 
 export function SlotMachine({ names, spinning, winner, prize }: SlotMachineProps) {
   return (
