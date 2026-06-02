@@ -25,6 +25,7 @@ function SorteioSimples() {
   const [raw, setRaw] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
+  const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
 
   const names = useMemo(
@@ -35,15 +36,16 @@ function SorteioSimples() {
   const draw = () => {
     if (names.length === 0 || spinning) return;
     setWinner(null);
+    setModalWinner(null);
     setSpinning(true);
     const duration = 3800 + Math.random() * 1200;
     setTimeout(() => {
       const w = names[Math.floor(Math.random() * names.length)];
       setSpinning(false);
       setWinner(w);
-      fireConfetti();
     }, duration);
   };
+
 
   const prizeLabel = useMemo(
     () => PRIZE_OPTIONS.find((p) => p.value === prize)?.label ?? "",
