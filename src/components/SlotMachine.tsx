@@ -14,7 +14,31 @@ const ITEM_HEIGHT = 72;
 const LANDING_MS = 1400;
 
 
-export function SlotMachine({ names, spinning, winner, prize }: SlotMachineProps) {
+export function SlotMachine({ names, spinning, winner, prize, onRevealed }: SlotMachineProps) {
+  const [revealed, setRevealed] = useState(false);
+  const revealedFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (spinning) {
+      setRevealed(false);
+      revealedFor.current = null;
+      return;
+    }
+    if (winner) {
+      setRevealed(false);
+      const t = setTimeout(() => {
+        setRevealed(true);
+        if (revealedFor.current !== winner) {
+          revealedFor.current = winner;
+          onRevealed?.(winner);
+        }
+      }, LANDING_MS);
+      return () => clearTimeout(t);
+    }
+    setRevealed(false);
+  }, [spinning, winner, onRevealed]);
+
+
   return (
     <div className="relative" style={{ perspective: 1400 }}>
       {/* Top status panel */}
