@@ -221,14 +221,22 @@ function SideLights({ spinning, reverse }: { spinning: boolean; reverse?: boolea
   );
 }
 
-function Reel3D({ names, spinning }: { names: string[]; spinning: boolean }) {
+function Reel3D({
+  names,
+  spinning,
+  landingTo,
+}: {
+  names: string[];
+  spinning: boolean;
+  landingTo: string | null;
+}) {
   const [tick, setTick] = useState(0);
   const pool = names.length > 0 ? names : ["Aguardando participantes"];
 
-  // Cycle while spinning to give 3D rolling feel
+  // Continuous spin while spinning
   useEffect(() => {
     if (!spinning) return;
-    let speed = 60;
+    const speed = 60;
     let raf: number;
     let last = performance.now();
     const loop = (t: number) => {
@@ -242,6 +250,42 @@ function Reel3D({ names, spinning }: { names: string[]; spinning: boolean }) {
     return () => cancelAnimationFrame(raf);
   }, [spinning]);
 
+  // Decelerate and land exactly on the winner name
+  useEffect(() => {
+    if (spinning || !landingTo) return;
+    const targetIdx = pool.indexOf(landingTo);
+    if (targetIdx < 0) return;
+
+    let raf: number;
+    const start = performance.now();
+    const duration = LANDING_MS;
+    let last = start;
+
+    const loop = (t: number) => {
+      const progress = Math.min(1, (t - start) / duration);
+      // ease-out: start fast, slow down
+      const speed = 50 + Math.pow(progress, 2) * 280;
+
+      if (progress >= 1) {
+        // snap to target index at center
+        setTick((prev) => {
+          const center = ((prev % pool.length) + pool.length) % pool.length;
+          const diff = (targetIdx - center + pool.length) % pool.length;
+          return prev + diff;
+        });
+        return;
+      }
+
+      if (t - last >= speed) {
+        setTick((x) => x + 1);
+        last = t;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [spinning, landingTo, pool]);
+
   // 7 visible slots around the centered one
   const visible = 7;
   const half = Math.floor(visible / 2);
@@ -249,6 +293,7 @@ function Reel3D({ names, spinning }: { names: string[]; spinning: boolean }) {
     const idx = (tick + i - half + pool.length * 1000) % pool.length;
     return pool[idx];
   });
+
 
   return (
     <div
