@@ -225,17 +225,27 @@ function SorteioSimples() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <SlotMachine names={names} spinning={spinning} winner={winner} prize={winner ? prizeLabel : undefined} />
+          <SlotMachine
+            names={names}
+            spinning={spinning}
+            winner={winner}
+            prize={winner ? prizeLabel : undefined}
+            onRevealed={(w) => {
+              setModalWinner(w);
+              fireConfetti();
+            }}
+          />
         </motion.div>
       </div>
 
       <WinnerModal
-        winner={winner}
-        onClose={() => setWinner(null)}
-        onAgain={() => { setWinner(null); draw(); }}
+        winner={modalWinner}
+        onClose={() => { setModalWinner(null); setWinner(null); }}
+        onAgain={() => { setModalWinner(null); setWinner(null); draw(); }}
         label="Vencedor"
         prize={prizeLabel}
       />
+
     </section>
   );
 }
