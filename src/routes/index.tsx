@@ -27,8 +27,8 @@ function Index() {
           Edição Premium
         </span>
         <h1 className="mt-6 text-balance text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
-          Sorteios <span className="text-gradient-primary">cinematográficos</span>
-          <br /> para a Garcia Hortifruti.
+          Sorteio <span className="text-gradient-primary">oficial</span>
+          <br /> da Garcia Hortifruti.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
           Uma plataforma corporativa luxuosa para conduzir sorteios com transparência, elegância e impacto visual.
