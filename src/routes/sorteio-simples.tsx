@@ -233,8 +233,12 @@ function SorteioSimples() {
             prize={winner ? prizeLabel : undefined}
             onRevealed={(w) => {
               setModalWinner(w);
-              fireConfetti();
-              addHistory({ winner: w, prize: prizeLabel, type: "simples" });
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  fireConfetti();
+                  addHistory({ winner: w, prize: prizeLabel, type: "simples" });
+                }, 260);
+              });
             }}
           />
         </motion.div>
