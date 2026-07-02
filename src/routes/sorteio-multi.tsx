@@ -69,7 +69,8 @@ function SorteioMulti() {
       const pool = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
       const winners: string[] = [];
       const available = [...pool];
-      for (let i = 0; i < Math.min(3, available.length); i++) {
+      const toDraw = Math.min(PRIZES.length, available.length);
+      for (let i = 0; i < toDraw; i++) {
         const idx = Math.floor(Math.random() * available.length);
         winners.push(available.splice(idx, 1)[0]);
       }
