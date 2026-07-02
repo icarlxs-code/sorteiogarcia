@@ -23,6 +23,7 @@ export function AppHeader() {
           {[
             { to: "/", label: "Início" },
             { to: "/sorteio-simples", label: "Sorteio Simples" },
+            { to: "/sorteio-produtos", label: "Sorteio de Produtos" },
             { to: "/sorteio-multi", label: "Multi-Unidade" },
             { to: "/historico", label: "Histórico" },
           ].map((l) => {
