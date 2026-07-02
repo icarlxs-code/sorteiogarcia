@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { Dice5, Trophy, Sparkles, ArrowRight } from "lucide-react";
+import { Dice5, Trophy, Sparkles, ArrowRight, MousePointer2 } from "lucide-react";
 import { TiltCard } from "@/components/TiltCard";
+import StackedPanels from "@/components/ui/stacked-panels-cursor-intereactive-component";
 
 export const Route = createFileRoute("/")({
   head: () => ({
