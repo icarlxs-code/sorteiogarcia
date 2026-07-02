@@ -160,8 +160,20 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
                     </motion.div>
                   )}
                 </motion.div>
+              ) : spinning ? (
+                <Reel3D names={names} spinning={spinning} landingTo={null} />
+              ) : winner ? (
+                <Reel3D names={names} spinning={false} landingTo={winner} />
               ) : (
-                <Reel3D names={names} spinning={spinning} landingTo={!spinning && winner ? winner : null} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+                  <span className="mb-2 text-[10px] uppercase tracking-[0.4em] text-primary">Aguardando</span>
+                  <span className="text-2xl font-semibold text-gradient-primary md:text-3xl">
+                    Clique em Sortear
+                  </span>
+                  <span className="mt-2 text-xs uppercase tracking-[0.3em] text-muted-foreground">
+                    para revelar o vencedor
+                  </span>
+                </div>
               )}
             </AnimatePresence>
 
