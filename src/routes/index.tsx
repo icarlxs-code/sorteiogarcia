@@ -98,6 +98,34 @@ function Index() {
           </div>
         ))}
       </motion.div>
+
+      {/* Interactive 3D showcase */}
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-100px" }}
+        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+        className="mt-24 w-full"
+      >
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            <MousePointer2 className="h-3 w-3 text-primary" /> Experiência interativa
+          </span>
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
+            Frescor em <span className="text-gradient-primary">movimento</span>
+          </h2>
+          <p className="text-sm text-muted-foreground">Passe o cursor sobre o painel</p>
+        </div>
+        <div
+          className="glass relative h-[520px] w-full overflow-hidden rounded-3xl"
+          style={{
+            background:
+              "radial-gradient(circle at center, rgba(14,78,46,0.25), rgba(0,0,0,0.6))",
+          }}
+        >
+          <StackedPanels />
+        </div>
+      </motion.div>
     </section>
   );
 }
