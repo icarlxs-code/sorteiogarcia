@@ -258,7 +258,7 @@ function SorteioSimples() {
           transition={{ duration: 0.6, delay: 0.2 }}
         >
           <SlotMachine
-            names={names}
+            names={available.length > 0 ? available : names}
             spinning={spinning}
             winner={winner}
             prize={winner ? prizeLabel : undefined}
