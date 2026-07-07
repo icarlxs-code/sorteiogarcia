@@ -169,11 +169,11 @@ function SorteioProdutos() {
             </button>
             <button
               onClick={draw}
-              disabled={names.length === 0 || spinning || !productLabel}
+              disabled={available.length === 0 || spinning || !productLabel}
               className="ml-auto inline-flex items-center gap-2 rounded-xl gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-garcia-dark/40 transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
-              {spinning ? "Sorteando..." : productLabel ? `Sortear ${productLabel}` : "Digite o produto"}
+              {spinning ? "Sorteando..." : available.length === 0 ? "Todos já sortearam" : productLabel ? `Sortear ${productLabel}` : "Digite o produto"}
             </button>
           </div>
 
