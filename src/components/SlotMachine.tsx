@@ -11,7 +11,7 @@ interface SlotMachineProps {
 }
 
 const ITEM_HEIGHT = 72;
-const LANDING_MS = 450;
+const LANDING_MS = 0;
 
 
 export function SlotMachine({ names, spinning, winner, prize, onRevealed }: SlotMachineProps) {
