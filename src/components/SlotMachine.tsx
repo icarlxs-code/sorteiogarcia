@@ -326,7 +326,7 @@ function Reel3D({
             className="absolute flex w-full items-center justify-center px-6"
             style={{
               height: ITEM_HEIGHT,
-              transform: `translateY(${offset * ITEM_HEIGHT * 0.78}px) translateZ(${translateZ}px) rotateX(${rotateX}deg) scale(${scale})`,
+              transform: `translateY(${offset * ITEM_HEIGHT}px) translateZ(${translateZ}px) rotateX(${rotateX}deg) scale(${scale})`,
               opacity,
               filter: `blur(${blur}px)`,
               transformStyle: "preserve-3d",
