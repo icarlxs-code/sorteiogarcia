@@ -28,24 +28,33 @@ function SorteioSimples() {
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
+  const [pastWinners, setPastWinners] = useState<string[]>([]);
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
     [raw]
   );
 
+  const available = useMemo(
+    () => names.filter((n) => !pastWinners.includes(n)),
+    [names, pastWinners]
+  );
+
   const draw = () => {
-    if (names.length === 0 || spinning) return;
+    if (available.length === 0 || spinning) return;
     setWinner(null);
     setModalWinner(null);
     setSpinning(true);
     const duration = 3800 + Math.random() * 1200;
     setTimeout(() => {
-      const w = names[Math.floor(Math.random() * names.length)];
+      const w = available[Math.floor(Math.random() * available.length)];
       setSpinning(false);
       setWinner(w);
+      setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));
     }, duration);
   };
+
+  const resetWinners = () => setPastWinners([]);
 
 
   const prizeLabel = useMemo(
