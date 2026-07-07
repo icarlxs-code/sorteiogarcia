@@ -11,7 +11,7 @@ interface SlotMachineProps {
 }
 
 const ITEM_HEIGHT = 72;
-const LANDING_MS = 450;
+const LANDING_MS = 0;
 
 
 export function SlotMachine({ names, spinning, winner, prize, onRevealed }: SlotMachineProps) {
@@ -123,8 +123,10 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
             </div>
 
             <AnimatePresence mode="wait">
-              {spinning || winner ? (
+              {spinning ? (
                 <Reel3D names={names} spinning={true} landingTo={null} />
+              ) : winner ? (
+                <Reel3D names={names} spinning={false} landingTo={winner} />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
                   <span className="mb-2 text-[10px] uppercase tracking-[0.4em] text-primary">Aguardando</span>
@@ -137,6 +139,7 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
                 </div>
               )}
             </AnimatePresence>
+
 
 
           </div>
@@ -279,7 +282,7 @@ function Reel3D({
         const rotateX = offset * 22;
         const translateZ = -Math.abs(offset) * 18;
         const opacity = 1 - Math.abs(offset) * 0.22;
-        const blur = spinning ? 14 + Math.abs(offset) * 2 : Math.abs(offset) * 0.6;
+        const blur = Math.abs(offset) * (spinning ? 1.8 : 0.6);
         const scale = 1 - Math.abs(offset) * 0.06;
         const isCenter = offset === 0;
         return (
