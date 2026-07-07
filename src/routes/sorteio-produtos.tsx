@@ -129,7 +129,7 @@ function SorteioProdutos() {
               <h2 className="text-lg font-semibold">Participantes</h2>
             </div>
             <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-muted-foreground">
-              {names.length} {names.length === 1 ? "nome" : "nomes"}
+              {available.length}/{names.length} disponíveis
             </span>
           </div>
           <textarea
@@ -138,6 +138,28 @@ function SorteioProdutos() {
             placeholder={"Digite um nome por linha\nEx:\nMaria Silva\nJoão Souza\n..."}
             className="h-64 w-full resize-none rounded-2xl bg-black/40 p-4 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none ring-1 ring-inset ring-white/10 transition-all focus:ring-garcia-light/50"
           />
+          {pastWinners.length > 0 && (
+            <div className="mt-3 rounded-xl border border-garcia-light/20 bg-black/30 p-3">
+              <div className="mb-1.5 flex items-center justify-between">
+                <p className="text-[10px] uppercase tracking-[0.3em] text-primary">
+                  Já sorteados ({pastWinners.length}) — não podem ganhar novamente
+                </p>
+                <button
+                  onClick={resetWinners}
+                  className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+                >
+                  Resetar
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {pastWinners.map((n) => (
+                  <span key={n} className="rounded-full bg-garcia-light/10 px-2.5 py-1 text-[11px] text-primary ring-1 ring-garcia-light/30">
+                    ✓ {n}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mt-4 flex gap-3">
             <button
               onClick={() => setRaw("")}
