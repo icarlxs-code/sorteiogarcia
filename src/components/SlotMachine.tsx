@@ -123,8 +123,10 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
             </div>
 
             <AnimatePresence mode="wait">
-              {spinning || winner ? (
+              {spinning ? (
                 <Reel3D names={names} spinning={true} landingTo={null} />
+              ) : winner ? (
+                <Reel3D names={names} spinning={false} landingTo={winner} />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
                   <span className="mb-2 text-[10px] uppercase tracking-[0.4em] text-primary">Aguardando</span>
@@ -137,6 +139,7 @@ export function SlotMachine({ names, spinning, winner, prize, onRevealed }: Slot
                 </div>
               )}
             </AnimatePresence>
+
 
 
           </div>
