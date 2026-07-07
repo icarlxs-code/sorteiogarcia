@@ -279,7 +279,7 @@ function Reel3D({
         const rotateX = offset * 22;
         const translateZ = -Math.abs(offset) * 18;
         const opacity = 1 - Math.abs(offset) * 0.22;
-        const blur = spinning ? 14 + Math.abs(offset) * 2 : Math.abs(offset) * 0.6;
+        const blur = Math.abs(offset) * (spinning ? 1.8 : 0.6);
         const scale = 1 - Math.abs(offset) * 0.06;
         const isCenter = offset === 0;
         return (
