@@ -42,7 +42,7 @@ function SorteioProdutos() {
     setWinner(null);
     setModalWinner(null);
     setSpinning(true);
-    const duration = 3800 + Math.random() * 1200;
+    const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
       const w = available[Math.floor(Math.random() * available.length)];
       setSpinning(false);
