@@ -31,6 +31,16 @@ function SorteioSimples() {
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setPastWinners(loadPastWinners("simples"));
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) savePastWinners("simples", pastWinners);
+  }, [pastWinners, hydrated]);
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
@@ -57,6 +67,8 @@ function SorteioSimples() {
   };
 
   const resetWinners = () => setPastWinners([]);
+
+
 
 
   const prizeLabel = useMemo(
