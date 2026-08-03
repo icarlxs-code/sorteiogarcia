@@ -127,15 +127,25 @@ function SorteioMulti() {
             Seis unidades. Três <span className="text-gradient-primary">prêmios cada</span>.
           </h1>
         </div>
-        <button
-          onClick={drawAll}
-          disabled={!canDraw || spinning}
-          className="group relative inline-flex items-center gap-3 overflow-hidden rounded-2xl gradient-primary px-8 py-4 text-base font-semibold text-primary-foreground shadow-2xl shadow-garcia-dark/40 transition-all hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span className="absolute inset-0 -z-10 pulse-glow rounded-2xl" />
-          <Play className="h-5 w-5 fill-current" />
-          {spinning ? "Sorteando..." : "Realizar Sorteio Global"}
-        </button>
+        <div className="flex items-center gap-3">
+          {Object.values(pastByUnit).some((l) => l.length > 0) && (
+            <button
+              onClick={resetPast}
+              className="glass rounded-xl px-4 py-2.5 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+            >
+              Resetar já sorteados
+            </button>
+          )}
+          <button
+            onClick={drawAll}
+            disabled={!canDraw || spinning}
+            className="group relative inline-flex items-center gap-3 overflow-hidden rounded-2xl gradient-primary px-8 py-4 text-base font-semibold text-primary-foreground shadow-2xl shadow-garcia-dark/40 transition-all hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span className="absolute inset-0 -z-10 pulse-glow rounded-2xl" />
+            <Play className="h-5 w-5 fill-current" />
+            {spinning ? "Sorteando..." : "Realizar Sorteio Global"}
+          </button>
+        </div>
       </motion.div>
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
