@@ -6,6 +6,7 @@ import { SlotMachine } from "@/components/SlotMachine";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
+import { pickOne } from "@/lib/random";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
@@ -47,7 +48,7 @@ function SorteioSimples() {
     setSpinning(true);
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
-      const w = available[Math.floor(Math.random() * available.length)];
+      const w = pickOne(available)!;
       setSpinning(false);
       setWinner(w);
       setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));

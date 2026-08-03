@@ -5,6 +5,7 @@ import { Trophy, Play, Sparkles } from "lucide-react";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti, fireBurst } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
+import { pickMany } from "@/lib/random";
 import badgeAsset from "@/assets/garcia-badge.png.asset.json";
 
 export const Route = createFileRoute("/sorteio-multi")({
@@ -67,13 +68,7 @@ function SorteioMulti() {
     const newResults: Results = {};
     for (const u of UNITS) {
       const pool = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      const winners: string[] = [];
-      const available = [...pool];
-      const toDraw = Math.min(PRIZES.length, available.length);
-      for (let i = 0; i < toDraw; i++) {
-        const idx = Math.floor(Math.random() * available.length);
-        winners.push(available.splice(idx, 1)[0]);
-      }
+      const winners = pickMany(pool, PRIZES.length);
       newResults[u] = { winners };
     }
 
