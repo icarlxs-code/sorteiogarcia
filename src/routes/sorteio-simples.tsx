@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Users, Sparkles, Play, Trash2, Trophy } from "lucide-react";
 import { SlotMachine } from "@/components/SlotMachine";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
+import { loadPastWinners, savePastWinners } from "@/lib/past-winners";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
