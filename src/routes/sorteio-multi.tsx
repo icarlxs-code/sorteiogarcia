@@ -46,6 +46,17 @@ function SorteioMulti() {
   const [spinning, setSpinning] = useState(false);
   const [results, setResults] = useState<Results>({});
   const [activeUnit, setActiveUnit] = useState<string | null>(null);
+  const [pastByUnit, setPastByUnit] = useState<Record<string, string[]>>({});
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setPastByUnit(loadPastWinnersMap("multi"));
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) savePastWinnersMap("multi", pastByUnit);
+  }, [pastByUnit, hydrated]);
 
   const counts = useMemo(() => {
     const out: Record<string, number> = {};
@@ -67,11 +78,21 @@ function SorteioMulti() {
     await new Promise((r) => setTimeout(r, 2200));
 
     const newResults: Results = {};
+    const nextPast: Record<string, string[]> = { ...pastByUnit };
     for (const u of UNITS) {
-      const pool = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const all = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const already = nextPast[u] ?? [];
+      // Quem já ganhou não entra de novo; se todos já ganharam, reinicia o ciclo.
+      let pool = all.filter((n) => !already.includes(n));
+      if (pool.length === 0) {
+        nextPast[u] = [];
+        pool = all;
+      }
       const winners = pickMany(pool, PRIZES.length);
       newResults[u] = { winners };
+      nextPast[u] = [...(nextPast[u] ?? []), ...winners];
     }
+    setPastByUnit(nextPast);
 
     // Reveal sequentially
     for (const u of UNITS) {
@@ -85,6 +106,9 @@ function SorteioMulti() {
     setSpinning(false);
     fireConfetti();
   };
+
+  const resetPast = () => setPastByUnit({});
+
 
   const openUnitDetail = (u: string) => setActiveUnit(u);
 
