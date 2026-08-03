@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Users, Sparkles, Play, Trash2, Package } from "lucide-react";
 import { SlotMachine } from "@/components/SlotMachine";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
+import { loadPastWinners, savePastWinners } from "@/lib/past-winners";
 
 export const Route = createFileRoute("/sorteio-produtos")({
   head: () => ({
@@ -25,6 +26,16 @@ function SorteioProdutos() {
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setPastWinners(loadPastWinners("produtos"));
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) savePastWinners("produtos", pastWinners);
+  }, [pastWinners, hydrated]);
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
@@ -35,6 +46,7 @@ function SorteioProdutos() {
     () => names.filter((n) => !pastWinners.includes(n)),
     [names, pastWinners]
   );
+
 
   const productLabel = product.trim();
 
