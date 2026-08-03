@@ -26,6 +26,16 @@ function SorteioProdutos() {
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setPastWinners(loadPastWinners("produtos"));
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) savePastWinners("produtos", pastWinners);
+  }, [pastWinners, hydrated]);
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
@@ -36,6 +46,7 @@ function SorteioProdutos() {
     () => names.filter((n) => !pastWinners.includes(n)),
     [names, pastWinners]
   );
+
 
   const productLabel = product.trim();
 

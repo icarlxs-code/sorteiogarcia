@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Trophy, Play, Sparkles } from "lucide-react";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti, fireBurst } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickMany } from "@/lib/random";
+import { loadPastWinnersMap, savePastWinnersMap } from "@/lib/past-winners";
 import badgeAsset from "@/assets/garcia-badge.png.asset.json";
 
 export const Route = createFileRoute("/sorteio-multi")({
