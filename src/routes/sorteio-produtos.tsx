@@ -10,8 +10,10 @@ import { pickOne } from "@/lib/random";
 import {
   loadLastWinner,
   loadPastWinners,
+  loadPreviousCycle,
   saveLastWinner,
   savePastWinners,
+  savePreviousCycle,
 } from "@/lib/past-winners";
 
 export const Route = createFileRoute("/sorteio-produtos")({
@@ -32,11 +34,13 @@ function SorteioProdutos() {
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
   const [lastWinner, setLastWinner] = useState<string | null>(null);
+  const [previousCycle, setPreviousCycle] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setPastWinners(loadPastWinners("produtos"));
     setLastWinner(loadLastWinner("produtos"));
+    setPreviousCycle(loadPreviousCycle("produtos"));
     setHydrated(true);
   }, []);
 
@@ -64,7 +68,10 @@ function SorteioProdutos() {
     setSpinning(true);
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
-      const w = pickOne(available, lastWinner ?? undefined);
+      const avoid = [lastWinner, previousCycle[pastWinners.length]].filter(
+        (name): name is string => Boolean(name)
+      );
+      const w = pickOne(available, avoid);
       if (!w) {
         setSpinning(false);
         return;
@@ -77,7 +84,13 @@ function SorteioProdutos() {
     }, duration);
   };
 
-  const resetWinners = () => setPastWinners([]);
+  const resetWinners = () => {
+    if (pastWinners.length > 0) {
+      setPreviousCycle(pastWinners);
+      savePreviousCycle("produtos", pastWinners);
+    }
+    setPastWinners([]);
+  };
 
   return (
     <section className="mx-auto max-w-7xl px-6 pb-24 pt-10">

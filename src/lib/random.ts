@@ -37,14 +37,14 @@ export function shuffle<T>(list: readonly T[]): T[] {
 
 /**
  * Sorteia 1 item com aleatoriedade criptográfica.
- * Quando possível, `avoid` impede repetir imediatamente o último resultado
- * depois que um novo ciclo for iniciado.
+ * Quando possível, `avoid` impede resultados específicos sem favorecer a
+ * posição original dos participantes.
  */
-export function pickOne<T>(list: readonly T[], avoid?: T): T | undefined {
+export function pickOne<T>(list: readonly T[], avoid: readonly T[] = []): T | undefined {
   if (list.length === 0) return undefined;
-  const pool = avoid === undefined || list.length === 1
+  const pool = avoid.length === 0 || list.length === 1
     ? list
-    : list.filter((item) => !Object.is(item, avoid));
+    : list.filter((item) => !avoid.some((blocked) => Object.is(item, blocked)));
   const source = pool.length > 0 ? pool : list;
   return source[randomInt(source.length)];
 }

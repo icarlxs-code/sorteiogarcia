@@ -2,6 +2,7 @@
 
 const PREFIX = "garcia_past_winners_v1:";
 const LAST_PREFIX = "garcia_last_winner_v1:";
+const CYCLE_PREFIX = "garcia_previous_cycle_v1:";
 
 export function loadPastWinners(scope: string): string[] {
   if (typeof window === "undefined") return [];
@@ -37,6 +38,27 @@ export function saveLastWinner(scope: string, winner: string) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(LAST_PREFIX + scope, winner);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadPreviousCycle(scope: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CYCLE_PREFIX + scope);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePreviousCycle(scope: string, winners: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CYCLE_PREFIX + scope, JSON.stringify(winners));
   } catch {
     /* ignore */
   }
