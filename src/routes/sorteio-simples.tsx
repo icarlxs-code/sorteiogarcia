@@ -7,7 +7,14 @@ import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
-import { loadPastWinners, savePastWinners } from "@/lib/past-winners";
+import {
+  loadLastWinner,
+  loadPastWinners,
+  loadPreviousCycle,
+  saveLastWinner,
+  savePastWinners,
+  savePreviousCycle,
+} from "@/lib/past-winners";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
@@ -31,10 +38,14 @@ function SorteioSimples() {
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [lastWinner, setLastWinner] = useState<string | null>(null);
+  const [previousCycle, setPreviousCycle] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setPastWinners(loadPastWinners("simples"));
+    setLastWinner(loadLastWinner("simples"));
+    setPreviousCycle(loadPreviousCycle("simples"));
     setHydrated(true);
   }, []);
 
@@ -59,14 +70,29 @@ function SorteioSimples() {
     setSpinning(true);
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
-      const w = pickOne(available)!;
+      const avoid = [lastWinner, previousCycle[pastWinners.length]].filter(
+        (name): name is string => Boolean(name)
+      );
+      const w = pickOne(available, avoid);
+      if (!w) {
+        setSpinning(false);
+        return;
+      }
       setSpinning(false);
       setWinner(w);
+      setLastWinner(w);
+      saveLastWinner("simples", w);
       setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));
     }, duration);
   };
 
-  const resetWinners = () => setPastWinners([]);
+  const resetWinners = () => {
+    if (pastWinners.length > 0) {
+      setPreviousCycle(pastWinners);
+      savePreviousCycle("simples", pastWinners);
+    }
+    setPastWinners([]);
+  };
 
 
 
