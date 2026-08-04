@@ -74,9 +74,7 @@ function SorteioMulti() {
     setActiveUnit(null);
     setSpinning(true);
 
-    // Simultaneous "spin" feeling, then reveal sequentially
-    await new Promise((r) => setTimeout(r, 2200));
-
+    // Todos os resultados são definidos no clique, antes de qualquer animação.
     const newResults: Results = {};
     const nextPast: Record<string, string[]> = { ...pastByUnit };
     for (const u of UNITS) {
@@ -93,6 +91,9 @@ function SorteioMulti() {
       nextPast[u] = [...(nextPast[u] ?? []), ...winners];
     }
     setPastByUnit(nextPast);
+
+    // A espera abaixo é somente visual e nunca interfere nos resultados.
+    await new Promise((r) => setTimeout(r, 2200));
 
     // Reveal sequentially
     for (const u of UNITS) {

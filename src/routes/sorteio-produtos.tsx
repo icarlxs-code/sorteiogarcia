@@ -8,12 +8,8 @@ import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
 import {
-  loadLastWinner,
   loadPastWinners,
-  loadPreviousCycle,
-  saveLastWinner,
   savePastWinners,
-  savePreviousCycle,
 } from "@/lib/past-winners";
 
 export const Route = createFileRoute("/sorteio-produtos")({
@@ -33,14 +29,10 @@ function SorteioProdutos() {
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
-  const [lastWinner, setLastWinner] = useState<string | null>(null);
-  const [previousCycle, setPreviousCycle] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setPastWinners(loadPastWinners("produtos"));
-    setLastWinner(loadLastWinner("produtos"));
-    setPreviousCycle(loadPreviousCycle("produtos"));
     setHydrated(true);
   }, []);
 
@@ -66,29 +58,21 @@ function SorteioProdutos() {
     setWinner(null);
     setModalWinner(null);
     setSpinning(true);
+    // O resultado é definido no clique por sorteio criptográfico uniforme.
+    const w = pickOne(available);
+    if (!w) {
+      setSpinning(false);
+      return;
+    }
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
-      const avoid = [lastWinner, previousCycle[pastWinners.length]].filter(
-        (name): name is string => Boolean(name)
-      );
-      const w = pickOne(available, avoid);
-      if (!w) {
-        setSpinning(false);
-        return;
-      }
       setSpinning(false);
       setWinner(w);
-      setLastWinner(w);
-      saveLastWinner("produtos", w);
       setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));
     }, duration);
   };
 
   const resetWinners = () => {
-    if (pastWinners.length > 0) {
-      setPreviousCycle(pastWinners);
-      savePreviousCycle("produtos", pastWinners);
-    }
     setPastWinners([]);
   };
 
