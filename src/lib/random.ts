@@ -35,11 +35,18 @@ export function shuffle<T>(list: readonly T[]): T[] {
   return out;
 }
 
-/** Sorteia 1 item com embaralhamento prévio. */
-export function pickOne<T>(list: readonly T[]): T | undefined {
+/**
+ * Sorteia 1 item com aleatoriedade criptográfica.
+ * Quando possível, `avoid` impede repetir imediatamente o último resultado
+ * depois que um novo ciclo for iniciado.
+ */
+export function pickOne<T>(list: readonly T[], avoid?: T): T | undefined {
   if (list.length === 0) return undefined;
-  const s = shuffle(list);
-  return s[randomInt(s.length)];
+  const pool = avoid === undefined || list.length === 1
+    ? list
+    : list.filter((item) => !Object.is(item, avoid));
+  const source = pool.length > 0 ? pool : list;
+  return source[randomInt(source.length)];
 }
 
 /** Sorteia n itens distintos. */

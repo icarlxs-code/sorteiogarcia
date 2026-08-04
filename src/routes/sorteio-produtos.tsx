@@ -7,7 +7,12 @@ import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
-import { loadPastWinners, savePastWinners } from "@/lib/past-winners";
+import {
+  loadLastWinner,
+  loadPastWinners,
+  saveLastWinner,
+  savePastWinners,
+} from "@/lib/past-winners";
 
 export const Route = createFileRoute("/sorteio-produtos")({
   head: () => ({
@@ -26,10 +31,12 @@ function SorteioProdutos() {
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [lastWinner, setLastWinner] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setPastWinners(loadPastWinners("produtos"));
+    setLastWinner(loadLastWinner("produtos"));
     setHydrated(true);
   }, []);
 
@@ -57,9 +64,15 @@ function SorteioProdutos() {
     setSpinning(true);
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
-      const w = pickOne(available)!;
+      const w = pickOne(available, lastWinner ?? undefined);
+      if (!w) {
+        setSpinning(false);
+        return;
+      }
       setSpinning(false);
       setWinner(w);
+      setLastWinner(w);
+      saveLastWinner("produtos", w);
       setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));
     }, duration);
   };

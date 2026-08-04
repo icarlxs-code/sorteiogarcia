@@ -1,6 +1,7 @@
 // Persistência de já sorteados (sobrevive ao F5) para evitar repetição de ganhadores.
 
 const PREFIX = "garcia_past_winners_v1:";
+const LAST_PREFIX = "garcia_last_winner_v1:";
 
 export function loadPastWinners(scope: string): string[] {
   if (typeof window === "undefined") return [];
@@ -18,6 +19,24 @@ export function savePastWinners(scope: string, winners: string[]) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(PREFIX + scope, JSON.stringify(winners));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadLastWinner(scope: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(LAST_PREFIX + scope);
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastWinner(scope: string, winner: string) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LAST_PREFIX + scope, winner);
   } catch {
     /* ignore */
   }
