@@ -27,23 +27,71 @@ const PRIZE_OPTIONS = [
   { value: 1000, label: "R$ 1.000" },
 ] as const;
 
+const UNIT_LIST = [
+  { name: "Vila Valqueire", bg: "#F4C430" },
+  { name: "Itararé", bg: "#1F8A3B" },
+  { name: "Ramos", bg: "#1E6BD6" },
+  { name: "Marechal", bg: "#D1D5DB" },
+  { name: "Nova América", bg: "#374151" },
+  { name: "NorteShopping", bg: "#F97316" },
+] as const;
+const LISTS_KEY = "garcia_simples_unit_lists_v1";
+
 function SorteioSimples() {
+  const [unit, setUnit] = useState<string>(UNIT_LIST[0].name);
+  const [lists, setLists] = useState<Record<string, string>>({});
   const [raw, setRaw] = useState("");
+  const [savedFlash, setSavedFlash] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
-  const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [pastByUnit, setPastByUnit] = useState<Record<string, string[]>>({});
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setPastWinners(loadPastWinners("simples"));
+    let stored: Record<string, string> = {};
+    try {
+      stored = JSON.parse(localStorage.getItem(LISTS_KEY) || "{}") || {};
+    } catch {
+      stored = {};
+    }
+    setLists(stored);
+    setRaw(stored[UNIT_LIST[0].name] ?? "");
+    setPastByUnit(loadPastWinnersMap("simples-unidades"));
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) savePastWinners("simples", pastWinners);
-  }, [pastWinners, hydrated]);
+    if (hydrated) savePastWinnersMap("simples-unidades", pastByUnit);
+  }, [pastByUnit, hydrated]);
+
+  const pastWinners = pastByUnit[unit] ?? [];
+  const isDirty = (lists[unit] ?? "") !== raw;
+
+  const saveList = () => {
+    const next = { ...lists, [unit]: raw };
+    setLists(next);
+    try {
+      localStorage.setItem(LISTS_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+    setSavedFlash(true);
+    setTimeout(() => setSavedFlash(false), 1800);
+  };
+
+  const selectUnit = (u: string) => {
+    if (spinning || u === unit) return;
+    if (isDirty && !confirm("Há alterações não salvas nesta unidade. Trocar mesmo assim?")) return;
+    setUnit(u);
+    setRaw(lists[u] ?? "");
+    setWinner(null);
+    setModalWinner(null);
+  };
+
+  const countFor = (u: string) =>
+    (lists[u] ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
@@ -66,16 +114,20 @@ function SorteioSimples() {
       setSpinning(false);
       return;
     }
+    const u = unit;
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
       setSpinning(false);
       setWinner(w);
-      setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));
+      setPastByUnit((prev) => {
+        const cur = prev[u] ?? [];
+        return cur.includes(w) ? prev : { ...prev, [u]: [...cur, w] };
+      });
     }, duration);
   };
 
   const resetWinners = () => {
-    setPastWinners([]);
+    setPastByUnit((prev) => ({ ...prev, [unit]: [] }));
   };
 
 
