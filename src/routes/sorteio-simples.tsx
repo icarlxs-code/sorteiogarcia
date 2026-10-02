@@ -7,10 +7,8 @@ import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
-import {
-  loadPastWinners,
-  savePastWinners,
-} from "@/lib/past-winners";
+import { loadPastWinnersMap, savePastWinnersMap } from "@/lib/past-winners";
+import { Save, Store } from "lucide-react";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
@@ -27,23 +25,71 @@ const PRIZE_OPTIONS = [
   { value: 1000, label: "R$ 1.000" },
 ] as const;
 
+const UNIT_LIST = [
+  { name: "Vila Valqueire", bg: "#F4C430" },
+  { name: "Itararé", bg: "#1F8A3B" },
+  { name: "Ramos", bg: "#1E6BD6" },
+  { name: "Marechal", bg: "#D1D5DB" },
+  { name: "Nova América", bg: "#374151" },
+  { name: "NorteShopping", bg: "#F97316" },
+] as const;
+const LISTS_KEY = "garcia_simples_unit_lists_v1";
+
 function SorteioSimples() {
+  const [unit, setUnit] = useState<string>(UNIT_LIST[0].name);
+  const [lists, setLists] = useState<Record<string, string>>({});
   const [raw, setRaw] = useState("");
+  const [savedFlash, setSavedFlash] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
   const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
-  const [pastWinners, setPastWinners] = useState<string[]>([]);
+  const [pastByUnit, setPastByUnit] = useState<Record<string, string[]>>({});
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setPastWinners(loadPastWinners("simples"));
+    let stored: Record<string, string> = {};
+    try {
+      stored = JSON.parse(localStorage.getItem(LISTS_KEY) || "{}") || {};
+    } catch {
+      stored = {};
+    }
+    setLists(stored);
+    setRaw(stored[UNIT_LIST[0].name] ?? "");
+    setPastByUnit(loadPastWinnersMap("simples-unidades"));
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) savePastWinners("simples", pastWinners);
-  }, [pastWinners, hydrated]);
+    if (hydrated) savePastWinnersMap("simples-unidades", pastByUnit);
+  }, [pastByUnit, hydrated]);
+
+  const pastWinners = pastByUnit[unit] ?? [];
+  const isDirty = (lists[unit] ?? "") !== raw;
+
+  const saveList = () => {
+    const next = { ...lists, [unit]: raw };
+    setLists(next);
+    try {
+      localStorage.setItem(LISTS_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+    setSavedFlash(true);
+    setTimeout(() => setSavedFlash(false), 1800);
+  };
+
+  const selectUnit = (u: string) => {
+    if (spinning || u === unit) return;
+    if (isDirty && !confirm("Há alterações não salvas nesta unidade. Trocar mesmo assim?")) return;
+    setUnit(u);
+    setRaw(lists[u] ?? "");
+    setWinner(null);
+    setModalWinner(null);
+  };
+
+  const countFor = (u: string) =>
+    (lists[u] ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
 
   const names = useMemo(
     () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
@@ -66,16 +112,20 @@ function SorteioSimples() {
       setSpinning(false);
       return;
     }
+    const u = unit;
     const duration = 1600 + Math.random() * 600;
     setTimeout(() => {
       setSpinning(false);
       setWinner(w);
-      setPastWinners((prev) => (prev.includes(w) ? prev : [...prev, w]));
+      setPastByUnit((prev) => {
+        const cur = prev[u] ?? [];
+        return cur.includes(w) ? prev : { ...prev, [u]: [...cur, w] };
+      });
     }, duration);
   };
 
   const resetWinners = () => {
-    setPastWinners([]);
+    setPastByUnit((prev) => ({ ...prev, [unit]: [] }));
   };
 
 
@@ -196,12 +246,40 @@ function SorteioSimples() {
             <span className="h-px flex-1 bg-white/10" />
           </div>
 
+          <div className="mb-5">
+            <div className="mb-2 flex items-center gap-2">
+              <Store className="h-4 w-4 text-primary" />
+              <p className="text-sm font-semibold">Escolha a unidade</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {UNIT_LIST.map((u) => {
+                const active = unit === u.name;
+                const c = countFor(u.name);
+                return (
+                  <button
+                    key={u.name}
+                    type="button"
+                    onClick={() => selectUnit(u.name)}
+                    disabled={spinning}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-all disabled:opacity-50 ${
+                      active ? "bg-garcia-light/20 ring-2 ring-garcia-light" : "bg-white/5 ring-1 ring-white/10 hover:ring-garcia-light/50"
+                    }`}
+                  >
+                    <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: u.bg }} />
+                    <span className="flex-1 truncate">{u.name}</span>
+                    <span className="text-[10px] text-muted-foreground">{c}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
 
 
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">Participantes</h2>
+              <h2 className="text-lg font-semibold">Participantes — {unit}</h2>
             </div>
             <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-muted-foreground">
               {available.length}/{names.length} disponíveis
@@ -241,6 +319,13 @@ function SorteioSimples() {
               className="glass inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm hover:bg-white/10"
             >
               <Trash2 className="h-4 w-4" /> Limpar
+            </button>
+            <button
+              onClick={saveList}
+              disabled={spinning}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 transition-all ${isDirty ? "bg-garcia-light/20 ring-garcia-light text-primary" : "glass ring-white/10"}`}
+            >
+              <Save className="h-4 w-4" /> {savedFlash ? "Salvo!" : isDirty ? "Salvar lista" : "Salva"}
             </button>
             <button
               onClick={draw}
@@ -291,7 +376,7 @@ function SorteioSimples() {
               requestAnimationFrame(() => {
                 setTimeout(() => {
                   fireConfetti();
-                  addHistory({ winner: w, prize: prizeLabel, type: "simples" });
+                  addHistory({ winner: w, prize: prizeLabel, type: "simples", unit });
                 }, 260);
               });
             }}
