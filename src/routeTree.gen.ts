@@ -9,25 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as HistoricoRouteImport } from './routes/historico'
-import { Route as SorteioMultiRouteImport } from './routes/sorteio-multi'
-import { Route as SorteioProdutosRouteImport } from './routes/sorteio-produtos'
 import { Route as SorteioSimplesRouteImport } from './routes/sorteio-simples'
+import { Route as SorteioProdutosRouteImport } from './routes/sorteio-produtos'
+import { Route as SorteioMultiRouteImport } from './routes/sorteio-multi'
+import { Route as HistoricoRouteImport } from './routes/historico'
+import { Route as IndexRouteImport } from './routes/index'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoricoRoute = HistoricoRouteImport.update({
-  id: '/historico',
-  path: '/historico',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SorteioMultiRoute = SorteioMultiRouteImport.update({
-  id: '/sorteio-multi',
-  path: '/sorteio-multi',
+const SorteioSimplesRoute = SorteioSimplesRouteImport.update({
+  id: '/sorteio-simples',
+  path: '/sorteio-simples',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SorteioProdutosRoute = SorteioProdutosRouteImport.update({
@@ -35,9 +25,19 @@ const SorteioProdutosRoute = SorteioProdutosRouteImport.update({
   path: '/sorteio-produtos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SorteioSimplesRoute = SorteioSimplesRouteImport.update({
-  id: '/sorteio-simples',
-  path: '/sorteio-simples',
+const SorteioMultiRoute = SorteioMultiRouteImport.update({
+  id: '/sorteio-multi',
+  path: '/sorteio-multi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoricoRoute = HistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -97,25 +97,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/historico': {
-      id: '/historico'
-      path: '/historico'
-      fullPath: '/historico'
-      preLoaderRoute: typeof HistoricoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sorteio-multi': {
-      id: '/sorteio-multi'
-      path: '/sorteio-multi'
-      fullPath: '/sorteio-multi'
-      preLoaderRoute: typeof SorteioMultiRouteImport
+    '/sorteio-simples': {
+      id: '/sorteio-simples'
+      path: '/sorteio-simples'
+      fullPath: '/sorteio-simples'
+      preLoaderRoute: typeof SorteioSimplesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sorteio-produtos': {
@@ -125,11 +111,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SorteioProdutosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sorteio-simples': {
-      id: '/sorteio-simples'
-      path: '/sorteio-simples'
-      fullPath: '/sorteio-simples'
-      preLoaderRoute: typeof SorteioSimplesRouteImport
+    '/sorteio-multi': {
+      id: '/sorteio-multi'
+      path: '/sorteio-multi'
+      fullPath: '/sorteio-multi'
+      preLoaderRoute: typeof SorteioMultiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/historico': {
+      id: '/historico'
+      path: '/historico'
+      fullPath: '/historico'
+      preLoaderRoute: typeof HistoricoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
