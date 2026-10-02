@@ -7,10 +7,8 @@ import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
 import { pickOne } from "@/lib/random";
-import {
-  loadPastWinners,
-  savePastWinners,
-} from "@/lib/past-winners";
+import { loadPastWinnersMap, savePastWinnersMap } from "@/lib/past-winners";
+import { Save, Store } from "lucide-react";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
@@ -248,12 +246,40 @@ function SorteioSimples() {
             <span className="h-px flex-1 bg-white/10" />
           </div>
 
+          <div className="mb-5">
+            <div className="mb-2 flex items-center gap-2">
+              <Store className="h-4 w-4 text-primary" />
+              <p className="text-sm font-semibold">Escolha a unidade</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {UNIT_LIST.map((u) => {
+                const active = unit === u.name;
+                const c = countFor(u.name);
+                return (
+                  <button
+                    key={u.name}
+                    type="button"
+                    onClick={() => selectUnit(u.name)}
+                    disabled={spinning}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-all disabled:opacity-50 ${
+                      active ? "bg-garcia-light/20 ring-2 ring-garcia-light" : "bg-white/5 ring-1 ring-white/10 hover:ring-garcia-light/50"
+                    }`}
+                  >
+                    <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: u.bg }} />
+                    <span className="flex-1 truncate">{u.name}</span>
+                    <span className="text-[10px] text-muted-foreground">{c}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
 
 
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">Participantes</h2>
+              <h2 className="text-lg font-semibold">Participantes — {unit}</h2>
             </div>
             <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-muted-foreground">
               {available.length}/{names.length} disponíveis
@@ -293,6 +319,13 @@ function SorteioSimples() {
               className="glass inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm hover:bg-white/10"
             >
               <Trash2 className="h-4 w-4" /> Limpar
+            </button>
+            <button
+              onClick={saveList}
+              disabled={spinning}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 transition-all ${isDirty ? "bg-garcia-light/20 ring-garcia-light text-primary" : "glass ring-white/10"}`}
+            >
+              <Save className="h-4 w-4" /> {savedFlash ? "Salvo!" : isDirty ? "Salvar lista" : "Salva"}
             </button>
             <button
               onClick={draw}
@@ -343,7 +376,7 @@ function SorteioSimples() {
               requestAnimationFrame(() => {
                 setTimeout(() => {
                   fireConfetti();
-                  addHistory({ winner: w, prize: prizeLabel, type: "simples" });
+                  addHistory({ winner: w, prize: prizeLabel, type: "simples", unit });
                 }, 260);
               });
             }}
