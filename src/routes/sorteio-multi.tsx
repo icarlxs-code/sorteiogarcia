@@ -1,258 +1,437 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo, useEffect } from "react";
-import { Trophy, Play, Sparkles } from "lucide-react";
-import { WinnerModal } from "@/components/WinnerModal";
-import { fireConfetti, fireBurst } from "@/lib/confetti";
+import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Copy, Crown, RotateCcw, Trophy } from "lucide-react";
+import { Reel } from "@/components/Reel";
+import { CelebrationShell, UnitLogo } from "@/components/WinnerModal";
+import { DrawButton, PageIntro } from "@/components/PageIntro";
+import { useSoundSetting } from "@/hooks/use-draw";
+import { fireBurstAt, fireConfetti } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
-import { pickOne } from "@/lib/random";
-import { loadPastWinnersMap, savePastWinnersMap } from "@/lib/past-winners";
-import badgeAsset from "@/assets/garcia-badge.png.asset.json";
+import { excludeWinners, parseParticipants } from "@/lib/participants";
+import { loadPastWinnersMap, loadText, savePastWinnersMap, saveText } from "@/lib/past-winners";
+import { drawId, listFingerprint, pickOne } from "@/lib/random";
+import { playWin, unlockAudio } from "@/lib/sound";
+import { UNITS, type Unit } from "@/lib/units";
 
 export const Route = createFileRoute("/sorteio-multi")({
   head: () => ({
     meta: [
       { title: "Sorteio Multi-Unidade — Garcia Hortifruti" },
-      {
-        name: "description",
-        content: "Um ganhador por unidade Garcia, cada um leva R$ 1.000.",
-      },
+      { name: "description", content: "Um ganhador por unidade Garcia, cada um leva R$ 1.000." },
     ],
   }),
   component: SorteioMulti,
 });
 
-const UNIT_LIST = [
-  { name: "Vila Valqueire", bg: "#F4C430", ring: "#D4A017" },
-  { name: "Itararé", bg: "#1F8A3B", ring: "#0E5A24" },
-  { name: "Ramos", bg: "#1E6BD6", ring: "#0E4AA0" },
-  { name: "Marechal", bg: "#D1D5DB", ring: "#9CA3AF" },
-  { name: "Nova América", bg: "#374151", ring: "#1F2937" },
-  { name: "NorteShopping", bg: "#F97316", ring: "#C2410C" },
-] as const;
-const UNITS = UNIT_LIST.map((u) => u.name);
-const UNIT_BY_NAME: Record<string, (typeof UNIT_LIST)[number]> = Object.fromEntries(
-  UNIT_LIST.map((u) => [u.name, u])
-) as Record<string, (typeof UNIT_LIST)[number]>;
-const PRIZES = [{ label: "Prêmio", value: "R$ 1.000", medal: "🏆" }];
+const PRIZE = { label: "R$ 1.000", amount: 1000 };
+const LISTS_KEY = "garcia_multi_unit_lists_v1";
+const PAST_SCOPE = "multi";
 
-type Results = Record<string, { winners: string[] }>;
+type UnitResult = {
+  unit: Unit;
+  winner: string;
+  participants: number;
+  fingerprint: string;
+  cycleRestarted: boolean;
+};
+
+type Round = { id: string; timestamp: number; results: UnitResult[] };
 
 function SorteioMulti() {
-  const [participants, setParticipants] = useState<Record<string, string>>(
-    Object.fromEntries(UNITS.map((u) => [u, ""]))
-  );
-  const [spinning, setSpinning] = useState(false);
-  const [results, setResults] = useState<Results>({});
-  const [activeUnit, setActiveUnit] = useState<string | null>(null);
+  const [lists, setLists] = useState<Record<string, string>>({});
   const [pastByUnit, setPastByUnit] = useState<Record<string, string[]>>({});
   const [hydrated, setHydrated] = useState(false);
+  const [round, setRound] = useState<Round | null>(null);
+  const [spinKey, setSpinKey] = useState(0);
+  const [landed, setLanded] = useState<Record<string, boolean>>({});
+  const [showResults, setShowResults] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [confirmReset, setConfirmReset] = useState(false);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pendingPast = useRef<Record<string, string[]> | null>(null);
+  const sound = useSoundSetting();
 
   useEffect(() => {
-    setPastByUnit(loadPastWinnersMap("multi"));
+    setLists(loadText(LISTS_KEY));
+    setPastByUnit(loadPastWinnersMap(PAST_SCOPE));
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) savePastWinnersMap("multi", pastByUnit);
-  }, [pastByUnit, hydrated]);
+    if (!hydrated) return;
+    const t = setTimeout(() => saveText(LISTS_KEY, lists), 300);
+    return () => clearTimeout(t);
+  }, [lists, hydrated]);
 
-  const counts = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const u of UNITS) {
-      out[u] = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
-    }
-    return out;
-  }, [participants]);
-
-  const canDraw = UNITS.every((u) => counts[u] >= 1);
+  const parsed = useMemo(
+    () => Object.fromEntries(UNITS.map((u) => [u.name, parseParticipants(lists[u.name] ?? "")])),
+    [lists],
+  );
+  const readyUnits = UNITS.filter((u) => parsed[u.name].names.length > 0);
+  const spinning = round !== null && round.results.some((r) => !landed[r.unit.name]);
+  const hasPast = Object.values(pastByUnit).some((l) => l.length > 0);
 
   const drawAll = async () => {
-    if (!canDraw || spinning) return;
-    setResults({});
-    setActiveUnit(null);
-    setSpinning(true);
+    if (spinning || readyUnits.length === 0) return;
+    unlockAudio();
+    setShowResults(false);
 
-    // Todos os resultados são definidos no clique, antes de qualquer animação.
-    const newResults: Results = {};
-    const nextPast: Record<string, string[]> = { ...pastByUnit };
-    for (const u of UNITS) {
-      const all = participants[u].split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      const already = nextPast[u] ?? [];
-      // Quem já ganhou não entra de novo; se todos já ganharam, reinicia o ciclo.
-      let pool = all.filter((n) => !already.includes(n));
+    // Todos os resultados são decididos aqui, de forma independente por unidade,
+    // e gravados no histórico antes de a animação começar.
+    const nextPast = { ...pastByUnit };
+    const results: UnitResult[] = [];
+    for (const unit of readyUnits) {
+      const { names } = parsed[unit.name];
+      let pool = excludeWinners(names, nextPast[unit.name] ?? []);
+      let cycleRestarted = false;
       if (pool.length === 0) {
-        nextPast[u] = [];
-        pool = all;
+        // Todos dessa unidade já ganharam: reinicia o ciclo com a lista completa.
+        nextPast[unit.name] = [];
+        pool = names;
+        cycleRestarted = true;
       }
-      const winner = pickOne(pool);
-      const winners = winner ? [winner] : [];
-      newResults[u] = { winners };
-      nextPast[u] = [...(nextPast[u] ?? []), ...winners];
-    }
-    setPastByUnit(nextPast);
-
-    // A espera abaixo é somente visual e nunca interfere nos resultados.
-    await new Promise((r) => setTimeout(r, 2200));
-
-    // Reveal sequentially
-    for (const u of UNITS) {
-      setResults((r) => ({ ...r, [u]: newResults[u] }));
-      newResults[u].winners.forEach((w, idx) => {
-        addHistory({ winner: w, prize: PRIZES[idx].value, type: "multi", unit: u });
+      const winner = pickOne(pool)!;
+      nextPast[unit.name] = [...(nextPast[unit.name] ?? []), winner];
+      results.push({
+        unit,
+        winner,
+        participants: pool.length,
+        fingerprint: await listFingerprint(pool),
+        cycleRestarted,
       });
-      fireBurst(0.5, 0.5);
-      await new Promise((r) => setTimeout(r, 450));
     }
-    setSpinning(false);
-    fireConfetti();
+    const id = drawId();
+    const timestamp = Date.now();
+    // Grava já (à prova de F5); a tela só mostra quando as roletas pararem.
+    savePastWinnersMap(PAST_SCOPE, nextPast);
+    pendingPast.current = nextPast;
+    for (const r of results) {
+      addHistory({
+        winner: r.winner,
+        prize: PRIZE.label,
+        amount: PRIZE.amount,
+        type: "multi",
+        unit: r.unit.name,
+        timestamp,
+        drawId: id,
+        participants: r.participants,
+        fingerprint: r.fingerprint,
+      });
+    }
+
+    setLanded({});
+    setRound({ id, timestamp, results });
+    setSpinKey((k) => k + 1);
   };
 
-  const resetPast = () => setPastByUnit({});
+  const onUnitLanded = useCallback((unitName: string) => {
+    fireBurstAt(cardRefs.current[unitName]);
+    setLanded((prev) => ({ ...prev, [unitName]: true }));
+  }, []);
 
+  // Quando todas as roletas param: celebração final.
+  useEffect(() => {
+    if (!round || round.results.length === 0) return;
+    if (round.results.every((r) => landed[r.unit.name])) {
+      if (pendingPast.current) {
+        setPastByUnit(pendingPast.current);
+        pendingPast.current = null;
+      }
+      const t = setTimeout(() => {
+        playWin();
+        fireConfetti();
+        setShowResults(true);
+      }, 450);
+      return () => clearTimeout(t);
+    }
+  }, [landed, round]);
 
-  const openUnitDetail = (u: string) => setActiveUnit(u);
+  const order = round ? round.results.map((r) => r.unit.name) : [];
 
   return (
-    <section className="mx-auto max-w-7xl px-6 pb-24 pt-10">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8 flex flex-wrap items-end justify-between gap-6"
-      >
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> Multi-Unidade
-          </span>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+    <section className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10">
+      <PageIntro
+        icon={Trophy}
+        tag="Multi-Unidade"
+        title={
+          <>
             Seis unidades. Um <span className="text-gradient-primary">ganhador cada</span>.
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Cada unidade sorteia 1 nome e o ganhador leva {PRIZES[0].value}.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {Object.values(pastByUnit).some((l) => l.length > 0) && (
-            <button
-              onClick={resetPast}
-              className="glass rounded-xl px-4 py-2.5 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
-            >
-              Resetar já sorteados
-            </button>
-          )}
-          <button
+          </>
+        }
+        subtitle={`Cada unidade sorteia 1 nome da própria lista e o ganhador leva ${PRIZE.label}. Os sorteios são independentes: uma unidade não interfere na outra.`}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          {hasPast &&
+            (confirmReset ? (
+              <span className="glass inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs">
+                Liberar todos os já sorteados?
+                <button
+                  onClick={() => {
+                    setPastByUnit({});
+                    savePastWinnersMap(PAST_SCOPE, {});
+                    setConfirmReset(false);
+                  }}
+                  className="rounded-md bg-garcia-light/20 px-2 py-1 text-primary ring-1 ring-garcia-light/40"
+                >
+                  Sim
+                </button>
+                <button
+                  onClick={() => setConfirmReset(false)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Não
+                </button>
+              </span>
+            ) : (
+              <button
+                onClick={() => setConfirmReset(true)}
+                disabled={spinning}
+                className="glass inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Resetar já sorteados
+              </button>
+            ))}
+          <DrawButton
+            size="lg"
             onClick={drawAll}
-            disabled={!canDraw || spinning}
-            className="group relative inline-flex items-center gap-3 overflow-hidden rounded-2xl gradient-primary px-8 py-4 text-base font-semibold text-primary-foreground shadow-2xl shadow-garcia-dark/40 transition-all hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <span className="absolute inset-0 -z-10 pulse-glow rounded-2xl" />
-            <Play className="h-5 w-5 fill-current" />
-            {spinning ? "Sorteando..." : "Realizar Sorteio Global"}
-          </button>
+            disabled={readyUnits.length === 0}
+            spinning={spinning}
+            label={
+              readyUnits.length === UNITS.length
+                ? "Realizar sorteio global"
+                : `Sortear ${readyUnits.length} unidade${readyUnits.length === 1 ? "" : "s"}`
+            }
+          />
         </div>
-      </motion.div>
+      </PageIntro>
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {UNITS.map((u, i) => (
-          <motion.div
-            key={u}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{
-              opacity: 1, y: 0,
-              boxShadow: spinning
-                ? ["0 0 0px rgba(127,174,77,0)", "0 0 50px rgba(127,174,77,0.55)", "0 0 0px rgba(127,174,77,0)"]
-                : undefined,
-            }}
-            transition={{ delay: 0.05 * i, duration: 0.5, boxShadow: { duration: 1.2, repeat: spinning ? Infinity : 0 } }}
-            className="glass relative overflow-hidden rounded-3xl p-6"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div
-                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full ring-2"
-                  style={{
-                    background: UNIT_BY_NAME[u].bg,
-                    boxShadow: `0 0 0 1px rgba(255,255,255,0.15), 0 6px 18px -6px ${UNIT_BY_NAME[u].ring}`,
-                    borderColor: UNIT_BY_NAME[u].ring,
-                  }}
+        {UNITS.map((u, i) => {
+          const { names, duplicates } = parsed[u.name];
+          const past = pastByUnit[u.name] ?? [];
+          const available = excludeWinners(names, past).length;
+          const result = round?.results.find((r) => r.unit.name === u.name);
+          const isSpinning = !!result && !landed[u.name];
+          const done = !!result && landed[u.name];
+          const open = expanded[u.name] ?? true;
+          return (
+            <motion.div
+              key={u.name}
+              ref={(el) => {
+                cardRefs.current[u.name] = el;
+              }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 * i, duration: 0.5 }}
+              className={`glass relative overflow-hidden rounded-3xl p-5 transition-shadow duration-500 ${isSpinning ? "card-spinning" : ""} ${done ? "card-won" : ""}`}
+            >
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-25 blur-3xl"
+                style={{ background: u.color }}
+              />
+              <div className="relative flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <UnitLogo unit={u} size={48} />
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                      Unidade
+                    </p>
+                    <h3 className="truncate text-base font-semibold">{u.name}</h3>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setExpanded((p) => ({ ...p, [u.name]: !open }))}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-xs tabular-nums text-muted-foreground ring-1 ring-white/10 hover:text-foreground"
+                  aria-expanded={open}
+                  aria-label={`${open ? "Recolher" : "Mostrar"} lista de ${u.name}`}
                 >
-                  <img
-                    src={badgeAsset.url}
-                    alt={`Logo ${u}`}
-                    className="h-10 w-10 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                  {available}/{names.length}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
                   />
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Unidade</p>
-                  <h3 className="text-base font-semibold">{u}</h3>
-                </div>
+                </button>
               </div>
-              <span className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
-                {counts[u]}
-              </span>
-            </div>
 
-            <textarea
-              value={participants[u]}
-              onChange={(e) => setParticipants((p) => ({ ...p, [u]: e.target.value }))}
-              placeholder="Um nome por linha"
-              className="mt-4 h-28 w-full resize-none rounded-xl bg-black/40 p-3 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none ring-1 ring-inset ring-white/10 transition-all focus:ring-garcia-light/50"
-            />
+              <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="relative overflow-hidden"
+                  >
+                    <textarea
+                      value={lists[u.name] ?? ""}
+                      onChange={(e) => setLists((p) => ({ ...p, [u.name]: e.target.value }))}
+                      disabled={spinning}
+                      spellCheck={false}
+                      aria-label={`Participantes de ${u.name}, um por linha`}
+                      placeholder="Um nome por linha"
+                      className="mt-4 h-28 w-full resize-y rounded-xl bg-black/40 p-3 text-xs text-foreground outline-none ring-1 ring-inset ring-white/10 transition-all placeholder:text-muted-foreground/60 focus:ring-garcia-light/50 disabled:opacity-60"
+                    />
+                    <p className="mt-1 min-h-4 text-[10px] text-muted-foreground">
+                      {duplicates.length > 0
+                        ? `${duplicates.length} repetido${duplicates.length > 1 ? "s" : ""} ignorado${duplicates.length > 1 ? "s" : ""}`
+                        : past.length > 0
+                          ? `${past.length} já sorteado${past.length > 1 ? "s" : ""} fora desta rodada`
+                          : ""}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-            <AnimatePresence>
-              {results[u] && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-4 space-y-1.5"
-                >
-                  {results[u].winners.map((w, idx) => (
-                    <motion.button
-                      key={idx}
-                      onClick={() => openUnitDetail(u)}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: idx * 0.15 }}
-                      className="flex w-full items-center gap-2 rounded-lg bg-white/5 px-3 py-1.5 text-left text-xs ring-1 ring-white/10 hover:bg-white/10"
-                    >
-                      <span>{PRIZES[idx].medal}</span>
-                      <span className="truncate font-medium">{w}</span>
-                      <span className="ml-auto text-[10px] text-muted-foreground">{PRIZES[idx].value}</span>
-                    </motion.button>
-                  ))}
-                </motion.div>
+              {result && (
+                <div className="relative mt-3">
+                  <Reel
+                    size="sm"
+                    names={names}
+                    target={result.winner}
+                    spinKey={spinKey}
+                    duration={3200 + order.indexOf(u.name) * 900}
+                    sound={sound && order.indexOf(u.name) === order.length - 1}
+                    onLanded={() => onUnitLanded(u.name)}
+                  />
+                  <AnimatePresence>
+                    {done && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-garcia-light/10 px-3 py-2 ring-1 ring-garcia-light/30"
+                      >
+                        <span className="inline-flex min-w-0 items-center gap-2 text-sm">
+                          <Crown className="h-4 w-4 shrink-0 text-[#f6d97b]" />
+                          <span className="truncate font-semibold">{result.winner}</span>
+                        </span>
+                        <span className="shrink-0 text-xs font-semibold text-gradient-primary">
+                          {PRIZE.label}
+                        </span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               )}
-            </AnimatePresence>
-          </motion.div>
-        ))}
+            </motion.div>
+          );
+        })}
       </div>
 
-      {/* Detailed winner modal — shows first prize */}
-      <WinnerModal
-        winner={activeUnit ? results[activeUnit]?.winners[0] ?? null : null}
-        onClose={() => setActiveUnit(null)}
-        onAgain={() => { setActiveUnit(null); drawAll(); }}
-        label={activeUnit ? `${activeUnit} · ${PRIZES[0].label}` : "Vencedor"}
-        prize={PRIZES[0].value}
-      />
-
-      {!canDraw && (
+      {readyUnits.length === 0 && (
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          Adicione ao menos 1 participante em cada unidade para habilitar o sorteio.
+          Adicione participantes em pelo menos uma unidade para habilitar o sorteio.
         </p>
       )}
 
-      <div className="mx-auto mt-10 grid max-w-sm grid-cols-1 gap-3 md:gap-6">
-        {PRIZES.map((p) => (
-          <div key={p.label} className="glass flex items-center gap-3 rounded-2xl p-4 md:p-5">
-            <Trophy className="h-6 w-6 text-primary" />
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">{p.label}</p>
-              <p className="text-lg font-semibold text-gradient-primary">{p.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {round && !spinning && !showResults && (
+        <div className="mt-8 flex justify-center">
+          <button
+            onClick={() => setShowResults(true)}
+            className="glass inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm hover:bg-white/10"
+          >
+            <Trophy className="h-4 w-4 text-primary" /> Ver resultado completo
+          </button>
+        </div>
+      )}
+
+      <ResultsModal round={showResults ? round : null} onClose={() => setShowResults(false)} />
     </section>
+  );
+}
+
+function ResultsModal({ round, onClose }: { round: Round | null; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const ts = round ? new Date(round.timestamp) : null;
+
+  const copy = async () => {
+    if (!round || !ts) return;
+    const text = [
+      `🏆 Sorteio Multi-Unidade Garcia — ${ts.toLocaleString("pt-BR")}`,
+      `Código: ${round.id}`,
+      "",
+      ...round.results.map(
+        (r) =>
+          `${r.unit.name}: ${r.winner} — ${PRIZE.label} (${r.participants} concorrendo · ${r.fingerprint})`,
+      ),
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <CelebrationShell
+      open={!!round}
+      onClose={onClose}
+      maxWidth="max-w-3xl"
+      labelledBy="multi-title"
+    >
+      {round && ts && (
+        <>
+          <motion.div
+            initial={{ y: -30, opacity: 0, scale: 0.5 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            transition={{ delay: 0.2, type: "spring", stiffness: 260, damping: 14 }}
+            className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full"
+            style={{
+              background: "linear-gradient(135deg, #f6d97b, #b88a2b)",
+              boxShadow: "0 10px 30px -8px rgba(246,217,123,0.7)",
+            }}
+          >
+            <Crown className="h-8 w-8 text-black/85" />
+          </motion.div>
+          <p className="text-[11px] uppercase tracking-[0.5em] text-muted-foreground">
+            Resultado oficial
+          </p>
+          <h2 id="multi-title" className="mt-2 text-3xl font-bold text-gradient-winner sm:text-4xl">
+            Ganhadores por unidade
+          </h2>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {ts.toLocaleDateString("pt-BR")} · {ts.toLocaleTimeString("pt-BR")} · Código {round.id}
+          </p>
+
+          <ul className="mt-7 grid gap-3 text-left sm:grid-cols-2">
+            {round.results.map((r, i) => (
+              <motion.li
+                key={r.unit.name}
+                initial={{ opacity: 0, y: 16, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.35 + i * 0.12, type: "spring", stiffness: 240, damping: 20 }}
+                className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10"
+              >
+                <UnitLogo unit={r.unit} size={44} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    {r.unit.name}
+                  </p>
+                  <p className="truncate text-base font-semibold">{r.winner}</p>
+                  <p className="truncate font-mono text-[10px] text-muted-foreground/80">
+                    {r.participants} concorrendo · {r.fingerprint}
+                    {r.cycleRestarted ? " · ciclo reiniciado" : ""}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-lg bg-garcia-dark/60 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-[#f6d97b]/40">
+                  {PRIZE.label}
+                </span>
+              </motion.li>
+            ))}
+          </ul>
+
+          <div className="mt-7 flex justify-center">
+            <button
+              onClick={copy}
+              className="glass inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm hover:bg-white/10"
+            >
+              {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Copiado" : "Copiar resultado"}
+            </button>
+          </div>
+        </>
+      )}
+    </CelebrationShell>
   );
 }

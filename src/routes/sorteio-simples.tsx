@@ -1,20 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo, useEffect } from "react";
-import { Users, Sparkles, Play, Trash2, Trophy } from "lucide-react";
+import { motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { Dice5, Store, Trophy } from "lucide-react";
 import { SlotMachine } from "@/components/SlotMachine";
-import { WinnerModal } from "@/components/WinnerModal";
-import { fireConfetti } from "@/lib/confetti";
+import { UnitLogo, WinnerModal } from "@/components/WinnerModal";
+import { ParticipantsPanel } from "@/components/ParticipantsPanel";
+import { DrawButton, PageIntro } from "@/components/PageIntro";
+import { useDraw, useSoundSetting } from "@/hooks/use-draw";
 import { addHistory } from "@/lib/history";
-import { pickOne } from "@/lib/random";
-import { loadPastWinnersMap, savePastWinnersMap } from "@/lib/past-winners";
-import { Save, Store } from "lucide-react";
+import { excludeWinners, hasWon, parseParticipants } from "@/lib/participants";
+import { loadPastWinnersMap, loadText, savePastWinnersMap, saveText } from "@/lib/past-winners";
+import { UNITS, unitByName } from "@/lib/units";
 
 export const Route = createFileRoute("/sorteio-simples")({
   head: () => ({
     meta: [
       { title: "Sorteio Simples — Garcia Hortifruti" },
-      { name: "description", content: "Sorteio premium com máquina luxury edition." },
+      {
+        name: "description",
+        content: "Sorteio por unidade com roleta premium e resultado criptográfico.",
+      },
     ],
   }),
   component: SorteioSimples,
@@ -25,204 +30,163 @@ const PRIZE_OPTIONS = [
   { value: 1000, label: "R$ 1.000" },
 ] as const;
 
-const UNIT_LIST = [
-  { name: "Vila Valqueire", bg: "#F4C430" },
-  { name: "Itararé", bg: "#1F8A3B" },
-  { name: "Ramos", bg: "#1E6BD6" },
-  { name: "Marechal", bg: "#D1D5DB" },
-  { name: "Nova América", bg: "#374151" },
-  { name: "NorteShopping", bg: "#F97316" },
-] as const;
 const LISTS_KEY = "garcia_simples_unit_lists_v1";
+const PAST_SCOPE = "simples-unidades";
 
 function SorteioSimples() {
-  const [unit, setUnit] = useState<string>(UNIT_LIST[0].name);
+  const [unit, setUnit] = useState<string>(UNITS[0].name);
   const [lists, setLists] = useState<Record<string, string>>({});
-  const [raw, setRaw] = useState("");
-  const [savedFlash, setSavedFlash] = useState(false);
-  const [spinning, setSpinning] = useState(false);
-  const [winner, setWinner] = useState<string | null>(null);
-  const [modalWinner, setModalWinner] = useState<string | null>(null);
   const [prize, setPrize] = useState<number>(500);
   const [pastByUnit, setPastByUnit] = useState<Record<string, string[]>>({});
   const [hydrated, setHydrated] = useState(false);
+  const draw = useDraw();
+  const sound = useSoundSetting();
 
   useEffect(() => {
-    let stored: Record<string, string> = {};
-    try {
-      stored = JSON.parse(localStorage.getItem(LISTS_KEY) || "{}") || {};
-    } catch {
-      stored = {};
-    }
-    setLists(stored);
-    setRaw(stored[UNIT_LIST[0].name] ?? "");
-    setPastByUnit(loadPastWinnersMap("simples-unidades"));
+    setLists(loadText(LISTS_KEY));
+    setPastByUnit(loadPastWinnersMap(PAST_SCOPE));
     setHydrated(true);
   }, []);
 
+  // Salvamento automático (debounce) da lista de cada unidade.
   useEffect(() => {
-    if (hydrated) savePastWinnersMap("simples-unidades", pastByUnit);
-  }, [pastByUnit, hydrated]);
+    if (!hydrated) return;
+    const t = setTimeout(() => saveText(LISTS_KEY, lists), 300);
+    return () => clearTimeout(t);
+  }, [lists, hydrated]);
 
-  const pastWinners = pastByUnit[unit] ?? [];
-  const isDirty = (lists[unit] ?? "") !== raw;
+  const raw = lists[unit] ?? "";
+  const pastWinners = useMemo(() => pastByUnit[unit] ?? [], [pastByUnit, unit]);
+  const { names, duplicates } = useMemo(() => parseParticipants(raw), [raw]);
+  const pool = useMemo(() => excludeWinners(names, pastWinners), [names, pastWinners]);
+  const prizeLabel = PRIZE_OPTIONS.find((p) => p.value === prize)?.label ?? "";
+  const currentUnit = unitByName(unit)!;
 
-  const saveList = () => {
-    const next = { ...lists, [unit]: raw };
-    setLists(next);
-    try {
-      localStorage.setItem(LISTS_KEY, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
-    setSavedFlash(true);
-    setTimeout(() => setSavedFlash(false), 1800);
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        UNITS.map((u) => [u.name, parseParticipants(lists[u.name] ?? "").names.length]),
+      ),
+    [lists],
+  );
+
+  const updatePast = (updater: (prev: Record<string, string[]>) => Record<string, string[]>) => {
+    setPastByUnit((prev) => {
+      const next = updater(prev);
+      savePastWinnersMap(PAST_SCOPE, next);
+      return next;
+    });
   };
 
   const selectUnit = (u: string) => {
-    if (spinning || u === unit) return;
-    if (isDirty && !confirm("Há alterações não salvas nesta unidade. Trocar mesmo assim?")) return;
+    if (draw.spinning || u === unit) return;
     setUnit(u);
-    setRaw(lists[u] ?? "");
-    setWinner(null);
-    setModalWinner(null);
+    draw.reset();
   };
 
-  const countFor = (u: string) =>
-    (lists[u] ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length;
-
-  const names = useMemo(
-    () => raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
-    [raw]
-  );
-
-  const available = useMemo(
-    () => names.filter((n) => !pastWinners.includes(n)),
-    [names, pastWinners]
-  );
-
-  const draw = () => {
-    if (available.length === 0 || spinning) return;
-    setWinner(null);
-    setModalWinner(null);
-    setSpinning(true);
-    // O resultado é definido no clique por sorteio criptográfico uniforme.
-    const w = pickOne(available);
-    if (!w) {
-      setSpinning(false);
-      return;
-    }
-    const u = unit;
-    const duration = 1600 + Math.random() * 600;
-    setTimeout(() => {
-      setSpinning(false);
-      setWinner(w);
-      setPastByUnit((prev) => {
-        const cur = prev[u] ?? [];
-        return cur.includes(w) ? prev : { ...prev, [u]: [...cur, w] };
+  const start = () => {
+    void draw.start(pool, { prize: prizeLabel, label: "Vencedor", unit: currentUnit }, (info) => {
+      // Grava já (à prova de F5); a tela só mostra quando a roleta parar.
+      const cur = pastByUnit[unit] ?? [];
+      const next = hasWon(info.name, cur)
+        ? pastByUnit
+        : { ...pastByUnit, [unit]: [...cur, info.name] };
+      savePastWinnersMap(PAST_SCOPE, next);
+      addHistory({
+        winner: info.name,
+        prize: info.prize,
+        amount: prize,
+        type: "simples",
+        unit,
+        timestamp: info.timestamp,
+        drawId: info.drawId,
+        participants: info.participants,
+        fingerprint: info.fingerprint,
       });
-    }, duration);
+      return () => setPastByUnit(next);
+    });
   };
 
-  const resetWinners = () => {
-    setPastByUnit((prev) => ({ ...prev, [unit]: [] }));
-  };
-
-
-
-
-  const prizeLabel = useMemo(
-    () => PRIZE_OPTIONS.find((p) => p.value === prize)?.label ?? "",
-    [prize]
-  );
+  const buttonLabel =
+    names.length === 0
+      ? "Adicione participantes"
+      : pool.length === 0
+        ? "Todos já foram sorteados"
+        : `Sortear ${prizeLabel}`;
 
   return (
-    <section className="mx-auto max-w-7xl px-6 pb-24 pt-10">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="mb-8"
-      >
-        <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          <Sparkles className="h-3.5 w-3.5 text-primary" /> Sorteio Simples
-        </span>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
-          Uma lista. Um <span className="text-gradient-primary">vencedor</span>.
-        </h1>
-      </motion.div>
+    <section className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10">
+      <PageIntro
+        icon={Dice5}
+        tag="Sorteio Simples"
+        title={
+          <>
+            Uma lista. Um <span className="text-gradient-primary">vencedor</span>.
+          </>
+        }
+        subtitle="Escolha o prêmio e a unidade, cole a lista de participantes e sorteie. Cada pessoa tem exatamente a mesma chance."
+      />
 
-      {/* PROMINENT prize selector — full width, impossible to miss */}
+      {/* Etapa 1 — prêmio */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.05 }}
-        className="glass mb-8 rounded-3xl p-6 md:p-8 glow-primary"
+        className="glass mb-6 rounded-3xl p-5 sm:p-7"
         style={{
-          background:
-            "linear-gradient(135deg, rgba(127,174,77,0.08), rgba(14,78,46,0.12))",
+          background: "linear-gradient(135deg, rgba(127,174,77,0.08), rgba(14,78,46,0.12))",
         }}
       >
-        <div className="mb-5 flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-garcia-light/30 to-garcia-dark/40 ring-1 ring-garcia-light/40">
-              <Trophy className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.4em] text-primary">
-                Etapa 1 — Obrigatório
-              </p>
-              <h2 className="text-xl font-semibold md:text-2xl">
-                Escolha o valor do prêmio
-              </h2>
-            </div>
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-garcia-light/30 to-garcia-dark/40 ring-1 ring-garcia-light/40">
+            <Trophy className="h-5 w-5 text-primary" />
           </div>
-          <span className="rounded-full bg-black/30 px-3 py-1 text-[11px] uppercase tracking-[0.3em] text-muted-foreground ring-1 ring-white/10">
-            Selecionado: <span className="text-gradient-primary font-semibold">{prizeLabel}</span>
-          </span>
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.4em] text-primary">Etapa 1</p>
+            <h2 className="text-lg font-semibold sm:text-xl">Valor do prêmio</h2>
+          </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div
+          className="grid grid-cols-2 gap-3 sm:gap-4"
+          role="radiogroup"
+          aria-label="Valor do prêmio"
+        >
           {PRIZE_OPTIONS.map((opt) => {
             const active = prize === opt.value;
             return (
               <button
                 key={opt.value}
                 type="button"
+                role="radio"
+                aria-checked={active}
                 onClick={() => setPrize(opt.value)}
-                disabled={spinning}
-                className={`group relative overflow-hidden rounded-2xl px-6 py-6 text-left transition-all disabled:opacity-50 ${
+                disabled={draw.spinning}
+                className={`relative overflow-hidden rounded-2xl px-4 py-5 text-left transition-all disabled:opacity-50 sm:px-6 ${
                   active
-                    ? "ring-2 ring-garcia-light glow-primary scale-[1.01]"
-                    : "ring-1 ring-white/10 hover:ring-garcia-light/50 hover:scale-[1.005]"
+                    ? "glow-primary ring-2 ring-garcia-light"
+                    : "ring-1 ring-white/10 hover:ring-garcia-light/50"
                 }`}
-                style={
-                  active
-                    ? {
-                        background:
-                          "linear-gradient(135deg, rgba(127,174,77,0.28), rgba(14,78,46,0.45))",
-                      }
-                    : { background: "rgba(255,255,255,0.03)" }
-                }
+                style={{
+                  background: active
+                    ? "linear-gradient(135deg, rgba(127,174,77,0.28), rgba(14,78,46,0.45))"
+                    : "rgba(255,255,255,0.03)",
+                }}
               >
                 <div className="flex items-center justify-between">
                   <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
                     Prêmio
                   </p>
                   {active && (
-                    <span className="rounded-full bg-garcia-light/20 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.2em] text-primary ring-1 ring-garcia-light/50">
+                    <motion.span
+                      layoutId="prize-active"
+                      className="hidden rounded-full bg-garcia-light/20 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.2em] text-primary ring-1 ring-garcia-light/50 sm:inline-block"
+                    >
                       ✓ Ativo
-                    </span>
+                    </motion.span>
                   )}
                 </div>
                 <p
-                  className={`mt-2 text-4xl font-extrabold md:text-5xl ${
-                    active ? "text-gradient-primary" : "text-foreground/85"
-                  }`}
-                  style={
-                    active
-                      ? { textShadow: "0 0 24px rgba(127,174,77,0.5)" }
-                      : undefined
-                  }
+                  className={`mt-2 whitespace-nowrap text-[clamp(1.6rem,7.5vw,3rem)] font-extrabold leading-tight ${active ? "text-gradient-primary" : "text-foreground/80"}`}
                 >
                   {opt.label}
                 </p>
@@ -232,166 +196,99 @@ function SorteioSimples() {
         </div>
       </motion.div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
-        {/* Participants + prize selector */}
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="glass rounded-3xl p-6"
         >
-          {/* Etapa 2 label */}
-          <div className="mb-4 flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-[0.4em] text-primary">Etapa 2</span>
-            <span className="h-px flex-1 bg-white/10" />
-          </div>
-
-          <div className="mb-5">
-            <div className="mb-2 flex items-center gap-2">
-              <Store className="h-4 w-4 text-primary" />
-              <p className="text-sm font-semibold">Escolha a unidade</p>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {UNIT_LIST.map((u) => {
-                const active = unit === u.name;
-                const c = countFor(u.name);
-                return (
-                  <button
-                    key={u.name}
-                    type="button"
-                    onClick={() => selectUnit(u.name)}
-                    disabled={spinning}
-                    className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-all disabled:opacity-50 ${
-                      active ? "bg-garcia-light/20 ring-2 ring-garcia-light" : "bg-white/5 ring-1 ring-white/10 hover:ring-garcia-light/50"
-                    }`}
-                  >
-                    <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: u.bg }} />
-                    <span className="flex-1 truncate">{u.name}</span>
-                    <span className="text-[10px] text-muted-foreground">{c}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-
-
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">Participantes — {unit}</h2>
-            </div>
-            <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-muted-foreground">
-              {available.length}/{names.length} disponíveis
-            </span>
-          </div>
-          <textarea
-            value={raw}
-            onChange={(e) => setRaw(e.target.value)}
-            placeholder={"Digite um nome por linha\nEx:\nMaria Silva\nJoão Souza\n..."}
-            className="h-64 w-full resize-none rounded-2xl bg-black/40 p-4 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none ring-1 ring-inset ring-white/10 transition-all focus:ring-garcia-light/50"
-          />
-          {pastWinners.length > 0 && (
-            <div className="mt-3 rounded-xl border border-garcia-light/20 bg-black/30 p-3">
-              <div className="mb-1.5 flex items-center justify-between">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-primary">
-                  Já sorteados ({pastWinners.length}) — não podem ganhar novamente
-                </p>
-                <button
-                  onClick={resetWinners}
-                  className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
-                >
-                  Resetar
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {pastWinners.map((n) => (
-                  <span key={n} className="rounded-full bg-garcia-light/10 px-2.5 py-1 text-[11px] text-primary ring-1 ring-garcia-light/30">
-                    ✓ {n}
+          <ParticipantsPanel
+            title={`Participantes — ${unit}`}
+            raw={raw}
+            onChange={(v) => setLists((prev) => ({ ...prev, [unit]: v }))}
+            names={names}
+            available={pool.length}
+            duplicates={duplicates}
+            pastWinners={pastWinners}
+            onResetWinners={() => updatePast((prev) => ({ ...prev, [unit]: [] }))}
+            disabled={draw.spinning}
+            savedHint={hydrated}
+            action={
+              <DrawButton
+                onClick={start}
+                disabled={pool.length === 0}
+                spinning={draw.spinning}
+                label={buttonLabel}
+              />
+            }
+            header={
+              <div className="mb-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-[0.4em] text-primary">
+                    Etapa 2
                   </span>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="mt-4 flex gap-3">
-            <button
-              onClick={() => setRaw("")}
-              className="glass inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm hover:bg-white/10"
-            >
-              <Trash2 className="h-4 w-4" /> Limpar
-            </button>
-            <button
-              onClick={saveList}
-              disabled={spinning}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 transition-all ${isDirty ? "bg-garcia-light/20 ring-garcia-light text-primary" : "glass ring-white/10"}`}
-            >
-              <Save className="h-4 w-4" /> {savedFlash ? "Salvo!" : isDirty ? "Salvar lista" : "Salva"}
-            </button>
-            <button
-              onClick={draw}
-              disabled={available.length === 0 || spinning}
-              className="ml-auto inline-flex items-center gap-2 rounded-xl gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-garcia-dark/40 transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              {spinning ? "Sorteando..." : available.length === 0 ? "Todos já sortearam" : `Sortear ${prizeLabel}`}
-            </button>
-          </div>
-
-          <AnimatePresence>
-            {names.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-4 max-h-40 overflow-y-auto rounded-xl border border-white/5 bg-black/20 p-3"
-              >
-                <div className="flex flex-wrap gap-1.5">
-                  {names.slice(0, 80).map((n, i) => (
-                    <span key={i} className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted-foreground ring-1 ring-white/10">
-                      {n}
-                    </span>
-                  ))}
-                  {names.length > 80 && (
-                    <span className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">+{names.length - 80}</span>
-                  )}
+                  <span className="h-px flex-1 bg-white/10" />
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <div className="mb-2 flex items-center gap-2">
+                  <Store className="h-4 w-4 text-primary" />
+                  <p className="text-sm font-semibold">Unidade</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {UNITS.map((u) => {
+                    const active = unit === u.name;
+                    return (
+                      <button
+                        key={u.name}
+                        type="button"
+                        onClick={() => selectUnit(u.name)}
+                        disabled={draw.spinning}
+                        aria-pressed={active}
+                        className={`flex items-center gap-2.5 rounded-xl p-1.5 pr-3 text-left text-sm transition-all disabled:opacity-50 ${
+                          active
+                            ? "bg-garcia-light/15 ring-2 ring-garcia-light"
+                            : "bg-white/5 ring-1 ring-white/10 hover:ring-garcia-light/50"
+                        }`}
+                      >
+                        <UnitLogo unit={u} size={34} className="rounded-lg" />
+                        <span className="min-w-0 flex-1 truncate">{u.name}</span>
+                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                          {counts[u.name] ?? 0}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            }
+          />
         </motion.div>
 
-        {/* Machine */}
         <motion.div
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
+          className="lg:sticky lg:top-28 lg:self-start"
         >
           <SlotMachine
             names={names}
-            spinning={spinning}
-            winner={winner}
-            prize={winner ? prizeLabel : undefined}
-            onRevealed={(w) => {
-              setModalWinner(w);
-              requestAnimationFrame(() => {
-                setTimeout(() => {
-                  fireConfetti();
-                  addHistory({ winner: w, prize: prizeLabel, type: "simples", unit });
-                }, 260);
-              });
-            }}
+            target={draw.target}
+            spinKey={draw.spinKey}
+            status={draw.status}
+            onLanded={draw.land}
+            sound={sound}
           />
         </motion.div>
       </div>
 
       <WinnerModal
-        winner={modalWinner}
-        onClose={() => { setModalWinner(null); setWinner(null); }}
-        onAgain={() => { setModalWinner(null); setWinner(null); draw(); }}
-        label="Vencedor"
-        prize={prizeLabel}
+        info={draw.result}
+        onClose={draw.close}
+        onAgain={() => {
+          draw.close();
+          setTimeout(start, 350);
+        }}
+        againDisabled={pool.length === 0}
       />
-
     </section>
   );
 }

@@ -1,65 +1,65 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import logoAsset from "@/assets/garcia-logo.png.asset.json";
+import logo from "@/assets/garcia-logo.webp";
 
+const SEEN_KEY = "garcia_splash_seen";
+
+/**
+ * Abertura curta, exibida uma vez por sessão do navegador.
+ * Um script no <head> marca `data-splash-seen` antes da pintura, e o CSS esconde
+ * a abertura na hora — sem "piscar" o logo a cada F5.
+ */
 export function SplashScreen() {
   const [show, setShow] = useState(true);
-  const [progress, setProgress] = useState(0);
+  const [skip, setSkip] = useState(false);
 
   useEffect(() => {
-    const start = Date.now();
-    const duration = 3000;
-    const id = setInterval(() => {
-      const p = Math.min(100, ((Date.now() - start) / duration) * 100);
-      setProgress(p);
-      if (p >= 100) {
-        clearInterval(id);
-        setTimeout(() => setShow(false), 200);
-      }
-    }, 30);
-    return () => clearInterval(id);
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(SEEN_KEY) === "1";
+      sessionStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+    if (seen) {
+      setSkip(true);
+      return;
+    }
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => setShow(false), reduce ? 500 : 1700);
+    return () => clearTimeout(t);
   }, []);
+
+  if (skip) return null;
 
   return (
     <AnimatePresence>
       {show && (
         <motion.div
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, filter: "blur(20px)" }}
-          transition={{ duration: 0.6, ease: "easeInOut" }}
+          className="splash-root fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background"
+          exit={{ opacity: 0, scale: 1.04 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          aria-hidden
         >
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(127,174,77,0.18),_transparent_60%)]" />
-          <motion.div
-            initial={{ scale: 0.7, opacity: 0, filter: "blur(20px)" }}
-            animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
-            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10"
-          >
-            <div className="absolute inset-0 -m-8 rounded-full bg-garcia-light/20 blur-3xl pulse-glow" />
+          <div className="splash-logo relative z-10">
+            <div className="absolute inset-0 -m-8 rounded-full bg-garcia-light/20 blur-3xl" />
             <img
-              src={logoAsset.url}
-              alt="Garcia Hortifruti"
-              className="relative h-48 w-auto drop-shadow-[0_0_40px_rgba(127,174,77,0.6)]"
+              src={logo}
+              alt=""
+              width={160}
+              height={160}
+              className="relative h-36 w-auto drop-shadow-[0_0_40px_rgba(127,174,77,0.55)] sm:h-44"
             />
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 0.8 }}
-            className="mt-12 flex flex-col items-center gap-4"
-          >
+          </div>
+          <div className="splash-text mt-10 flex flex-col items-center gap-4">
             <p className="text-xs uppercase tracking-[0.4em] text-muted-foreground">
-              Plataforma Premium de Sorteios
+              Plataforma de Sorteios
             </p>
-            <div className="h-[2px] w-64 overflow-hidden rounded-full bg-white/10">
-              <motion.div
-                className="h-full gradient-primary"
-                style={{ width: `${progress}%` }}
-                transition={{ ease: "linear" }}
-              />
+            <div className="h-[2px] w-56 overflow-hidden rounded-full bg-white/10">
+              <div className="splash-bar h-full gradient-primary" />
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

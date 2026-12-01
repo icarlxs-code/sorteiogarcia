@@ -1,86 +1,60 @@
 // Persistência de já sorteados (sobrevive ao F5) para evitar repetição de ganhadores.
 
 const PREFIX = "garcia_past_winners_v1:";
-const LAST_PREFIX = "garcia_last_winner_v1:";
-const CYCLE_PREFIX = "garcia_previous_cycle_v1:";
 
-export function loadPastWinners(scope: string): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(PREFIX + scope);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-export function savePastWinners(scope: string, winners: string[]) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(PREFIX + scope, JSON.stringify(winners));
-  } catch {
-    /* ignore */
-  }
-}
-
-export function loadLastWinner(scope: string): string | null {
+function read(key: string): unknown {
   if (typeof window === "undefined") return null;
   try {
-    return localStorage.getItem(LAST_PREFIX + scope);
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-export function saveLastWinner(scope: string, winner: string) {
+function write(key: string, value: unknown) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(LAST_PREFIX + scope, winner);
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     /* ignore */
   }
 }
 
-export function loadPreviousCycle(scope: string): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(CYCLE_PREFIX + scope);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+export function loadPastWinners(scope: string): string[] {
+  return strings(read(PREFIX + scope));
 }
 
-export function savePreviousCycle(scope: string, winners: string[]) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(CYCLE_PREFIX + scope, JSON.stringify(winners));
-  } catch {
-    /* ignore */
-  }
+export function savePastWinners(scope: string, winners: string[]) {
+  write(PREFIX + scope, winners);
 }
 
 export function loadPastWinnersMap(scope: string): Record<string, string[]> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(PREFIX + scope);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
+  const v = read(PREFIX + scope);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(
+    Object.entries(v as Record<string, unknown>).map(([k, list]) => [k, strings(list)]),
+  );
 }
 
 export function savePastWinnersMap(scope: string, map: Record<string, string[]>) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(PREFIX + scope, JSON.stringify(map));
-  } catch {
-    /* ignore */
-  }
+  write(PREFIX + scope, map);
+}
+
+/** Lista de participantes salva por chave. */
+export function loadText(key: string): Record<string, string> {
+  const v = read(key);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(
+    Object.entries(v as Record<string, unknown>).filter(
+      (e): e is [string, string] => typeof e[1] === "string",
+    ),
+  );
+}
+
+export function saveText(key: string, value: Record<string, string>) {
+  write(key, value);
 }

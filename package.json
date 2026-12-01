@@ -9,7 +9,9 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:pages": "vite build && node scripts/montar-pages.mjs",
+    "verificar": "node scripts/verificar-aleatoriedade.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

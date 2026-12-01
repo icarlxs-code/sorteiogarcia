@@ -6,10 +6,19 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Build estático (SPA) para o GitHub Pages: `npm run build:pages`.
+// Todo o sorteio roda no navegador, então não há servidor envolvido.
+// O build normal (`npm run build`, usado pelo Lovable) não muda.
+const pages =
+  process.env.DEPLOY_TARGET === "pages" || process.env.npm_lifecycle_event === "build:pages";
+const base = process.env.DEPLOY_BASE ?? "/sorteiogarcia/";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(pages && { spa: { enabled: true } }),
   },
+  ...(pages && { vite: { base } }),
 });
