@@ -5,7 +5,7 @@ import { Trophy, Play, Sparkles } from "lucide-react";
 import { WinnerModal } from "@/components/WinnerModal";
 import { fireConfetti, fireBurst } from "@/lib/confetti";
 import { addHistory } from "@/lib/history";
-import { pickMany } from "@/lib/random";
+import { pickOne } from "@/lib/random";
 import { loadPastWinnersMap, savePastWinnersMap } from "@/lib/past-winners";
 import badgeAsset from "@/assets/garcia-badge.png.asset.json";
 
@@ -13,7 +13,10 @@ export const Route = createFileRoute("/sorteio-multi")({
   head: () => ({
     meta: [
       { title: "Sorteio Multi-Unidade — Garcia Hortifruti" },
-      { name: "description", content: "Sorteio simultâneo entre seis unidades Garcia." },
+      {
+        name: "description",
+        content: "Um ganhador por unidade Garcia, cada um leva R$ 1.000.",
+      },
     ],
   }),
   component: SorteioMulti,
@@ -31,11 +34,7 @@ const UNITS = UNIT_LIST.map((u) => u.name);
 const UNIT_BY_NAME: Record<string, (typeof UNIT_LIST)[number]> = Object.fromEntries(
   UNIT_LIST.map((u) => [u.name, u])
 ) as Record<string, (typeof UNIT_LIST)[number]>;
-const PRIZES = [
-  { label: "1º Prêmio", value: "R$ 1.000", medal: "🥇" },
-  { label: "2º Prêmio", value: "R$ 500", medal: "🥈" },
-  { label: "3º Prêmio", value: "R$ 500", medal: "🥉" },
-];
+const PRIZES = [{ label: "Prêmio", value: "R$ 1.000", medal: "🏆" }];
 
 type Results = Record<string, { winners: string[] }>;
 
@@ -86,7 +85,8 @@ function SorteioMulti() {
         nextPast[u] = [];
         pool = all;
       }
-      const winners = pickMany(pool, PRIZES.length);
+      const winner = pickOne(pool);
+      const winners = winner ? [winner] : [];
       newResults[u] = { winners };
       nextPast[u] = [...(nextPast[u] ?? []), ...winners];
     }
@@ -125,8 +125,11 @@ function SorteioMulti() {
             <Sparkles className="h-3.5 w-3.5 text-primary" /> Multi-Unidade
           </span>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
-            Seis unidades. Três <span className="text-gradient-primary">prêmios cada</span>.
+            Seis unidades. Um <span className="text-gradient-primary">ganhador cada</span>.
           </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Cada unidade sorteia 1 nome e o ganhador leva {PRIZES[0].value}.
+          </p>
         </div>
         <div className="flex items-center gap-3">
           {Object.values(pastByUnit).some((l) => l.length > 0) && (
@@ -229,7 +232,7 @@ function SorteioMulti() {
         winner={activeUnit ? results[activeUnit]?.winners[0] ?? null : null}
         onClose={() => setActiveUnit(null)}
         onAgain={() => { setActiveUnit(null); drawAll(); }}
-        label={activeUnit ? `${activeUnit} · 1º Prêmio` : "Vencedor"}
+        label={activeUnit ? `${activeUnit} · ${PRIZES[0].label}` : "Vencedor"}
         prize={PRIZES[0].value}
       />
 
@@ -239,7 +242,7 @@ function SorteioMulti() {
         </p>
       )}
 
-      <div className="mt-10 grid grid-cols-3 gap-3 md:gap-6">
+      <div className="mx-auto mt-10 grid max-w-sm grid-cols-1 gap-3 md:gap-6">
         {PRIZES.map((p) => (
           <div key={p.label} className="glass flex items-center gap-3 rounded-2xl p-4 md:p-5">
             <Trophy className="h-6 w-6 text-primary" />
