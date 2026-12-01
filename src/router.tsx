@@ -9,7 +9,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     basepath: import.meta.env.BASE_URL,
-    scrollRestoration: true,
+    // No build estático (GitHub Pages) o script de restauração de rolagem ficaria
+    // gravado na página base e quebraria a hidratação; lá ele fica desligado.
+    scrollRestoration: import.meta.env.VITE_STATIC_SPA !== "1",
     defaultPreloadStaleTime: 0,
   });
 

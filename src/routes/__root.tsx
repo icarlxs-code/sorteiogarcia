@@ -9,7 +9,7 @@ import {
   ScriptOnce,
   type ErrorRouteComponent,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -120,6 +120,17 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+// No build estático (GitHub Pages) a página base é a mesma para todas as rotas;
+// o conteúdo da rota só é desenhado depois de montar no navegador, para a
+// hidratação bater com o HTML gerado.
+const STATIC_SPA = import.meta.env.VITE_STATIC_SPA === "1";
+
+function RouteOutlet() {
+  const [ready, setReady] = useState(!STATIC_SPA);
+  useEffect(() => setReady(true), []);
+  return ready ? <Outlet /> : null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
@@ -129,7 +140,7 @@ function RootComponent() {
       <div className="relative min-h-dvh">
         <AppHeader />
         <main className="relative">
-          <Outlet />
+          <RouteOutlet />
         </main>
       </div>
     </QueryClientProvider>

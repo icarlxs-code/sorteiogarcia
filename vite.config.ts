@@ -20,5 +20,7 @@ export default defineConfig({
     server: { entry: "server" },
     ...(pages && { spa: { enabled: true } }),
   },
-  ...(pages && { vite: { base } }),
+  ...(pages && {
+    vite: { base, define: { "import.meta.env.VITE_STATIC_SPA": JSON.stringify("1") } },
+  }),
 });
